@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  baseUrl: 'https://bitebox-python-backend.vercel.app/api/v1',
+  baseUrl: '/api/v1',
   wsUrl: 'wss://bitebox-python-backend.vercel.app/ws/',
 
   map: {
