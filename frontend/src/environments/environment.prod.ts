@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
-  baseUrl: 'https://bitebox-backend-opal.vercel.app/api/v1',
-  wsUrl: 'ws://localhost:8000/ws/',
+  baseUrl: 'https://bitebox-python-backend.vercel.app/api/v1',
+  wsUrl: 'wss://bitebox-python-backend.vercel.app/ws/',
 
   map: {
     tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
