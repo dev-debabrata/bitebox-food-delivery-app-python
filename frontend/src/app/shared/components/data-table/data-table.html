@@ -21,7 +21,7 @@
   }
 } @else {
   <div class="bb-table-scroll" [class.bb-dim]="busy()">
-    <table class="bb-table" [attr.aria-label]="label()">
+    <table class="bb-table" [class.bb-table--wide]="!phoneCards()" [attr.aria-label]="label()">
       <thead>
         <tr>
           @for (c of columns(); track c.label; let i = $index) {
@@ -170,6 +170,19 @@
                       {{ a.text ? a.label : '' }}
                     </button>
                   }
+                }
+                <!-- Phones: one "⋮" menu instead of several buttons (hidden on wider screens). -->
+                @if (r.more) {
+                  <np-button
+                    class="more"
+                    variant="text"
+                    severity="secondary"
+                    icon="ellipsis-vertical"
+                    label=""
+                    ariaLabel="Actions"
+                    (clicked)="toggleMenu(moreMenu, $event)"
+                  />
+                  <np-menu #moreMenu class="bb-menu-compact" [popup]="true" [model]="r.more" />
                 }
               </td>
             }

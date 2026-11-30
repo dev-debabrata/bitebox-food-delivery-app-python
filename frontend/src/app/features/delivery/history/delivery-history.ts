@@ -1,4 +1,5 @@
-import { IconComponent, PaginationComponent } from 'nexprime';
+import { Pager } from '../../../shared/components/pager/pager';
+import { IconComponent } from 'nexprime';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RiderService } from '../../../core/services/order-management.service';
@@ -12,9 +13,9 @@ import { InrPipe } from '../../../shared/pipes/money.pipes';
 @Component({
   selector: 'bb-delivery-history',
   imports: [
+    Pager,
     DatePipe,
     IconComponent,
-    PaginationComponent,
     ListEmpty,
     ListToolbar,
     OrderStatusChip,
@@ -30,7 +31,10 @@ export class DeliveryHistory {
 
   /** Names of the restaurants on this page, for a chip whose counts haven't loaded. */
   private readonly restaurantNames = computed(
-    () => new Map((this.list.data()?.items ?? []).map((o) => [o.restaurant, o.restaurantSnapshot.name])),
+    () =>
+      new Map(
+        (this.list.data()?.items ?? []).map((o) => [o.restaurant, o.restaurantSnapshot.name]),
+      ),
   );
 
   protected readonly filterSections = [

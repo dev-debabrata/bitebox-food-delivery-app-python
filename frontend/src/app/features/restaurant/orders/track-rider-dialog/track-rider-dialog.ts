@@ -2,7 +2,8 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Signal, computed, inject } from '@angular/core';
 import { ButtonComponent, IconComponent } from 'nexprime';
 import { RestaurantOrder } from '../../../../core/models/order-management.models';
-import { distanceMeters } from '../../../../core/services/routing.service';
+import { etaMinutes } from '../../../../core/services/routing.service';
+import { DistancePipe } from '../../../../shared/pipes/money.pipes';
 import { deliveryTracking } from '../../../../shared/components/tracking-map/delivery-tracking';
 import { TrackingMap } from '../../../../shared/components/tracking-map/tracking-map';
 import {
@@ -21,12 +22,13 @@ const STAGE: Partial<Record<RestaurantOrder['status'], string>> = {
 };
 
 /**
- * The restaurant follows the rider carrying one of its orders: live position and trail on a map,
- * and whose order it is. The customer appears by name and area only (never the exact address).
+ * The restaurant follows the rider carrying one of its orders: live position, trail and route on
+ * a map (to the restaurant, then to the customer's pin), and whose order it is. The customer
+ * appears by name and area; never their phone or written address.
  */
 @Component({
   selector: 'bb-track-rider-dialog',
-  imports: [DecimalPipe, BbDialogTitle, ButtonComponent, IconComponent, TrackingMap],
+  imports: [DecimalPipe, DistancePipe, BbDialogTitle, ButtonComponent, IconComponent, TrackingMap],
   templateUrl: './track-rider-dialog.html',
   styleUrl: './track-rider-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,14 +40,13 @@ export class TrackRiderDialog {
   protected readonly t = deliveryTracking(this.order);
 
   protected readonly stage = computed(() => STAGE[this.order()?.status ?? 'assigned'] ?? null);
-  /** How far the rider is from the restaurant (straight line), while coming to collect. */
-  protected readonly away = computed(() => {
-    const rider = this.t.rider();
-    const restaurant = this.t.restaurant();
-    return this.order()?.status === 'assigned' && rider && restaurant
-      ? distanceMeters(rider, restaurant)
-      : null;
-  });
+  /** At the counter there is no trip; otherwise the rider rides to the restaurant or customer. */
+  private readonly riding = computed(() => this.order()?.status !== 'arrived_at_restaurant');
+  /** The rider's road route to their next stop (estimate; null until there is a rider). */
+  protected readonly route = computed(() => (this.riding() ? this.t.remaining() : null));
+  /** Straight-line distance to the next stop, for when no road route is available. */
+  protected readonly away = computed(() => (this.riding() ? this.t.straightLineToTarget() : null));
+  protected readonly minutes = etaMinutes;
 }
 
 export const openTrackRider = (dialog: BbDialog, order: Signal<RestaurantOrder | null>) =>

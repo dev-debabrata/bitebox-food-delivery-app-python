@@ -1,7 +1,17 @@
 import { ButtonComponent, IconComponent } from 'nexprime';
 import { DetailNav } from '../../../../shared/components/detail-nav/detail-nav';
 import { pickRider } from '../assign-rider-dialog/assign-rider-dialog';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { EMPTY, Observable, catchError, switchMap, tap } from 'rxjs';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -16,6 +26,7 @@ import {
   confirmed,
 } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { OrderStatusChip } from '../../../../shared/components/order-status-chip/order-status-chip';
+import { etaMinutes } from '../../../../core/services/routing.service';
 import { deliveryTracking } from '../../../../shared/components/tracking-map/delivery-tracking';
 import { TrackingMap } from '../../../../shared/components/tracking-map/tracking-map';
 import { VegBadge } from '../../../../shared/components/veg-badge/veg-badge';
@@ -76,6 +87,12 @@ export interface JourneyStep {
   state: 'done' | 'current' | 'todo' | 'stopped';
 }
 
+/** Where the rider is going, over the live map (picked up and on the way: to the customer). */
+const LEG: Partial<Record<AdminOrder['status'], string>> = {
+  assigned: 'Heading to the restaurant',
+  arrived_at_restaurant: 'At the restaurant',
+};
+
 /** One order on its own page: parties, live map, items and bill, payment, history and the actions. */
 @Component({
   selector: 'bb-admin-order-detail',
@@ -117,6 +134,10 @@ export class AdminOrderDetail {
   protected readonly tracking = deliveryTracking(this.order);
   protected readonly range = inject(DeliveryRangeService);
   protected readonly onTheRoad = (o: AdminOrder) => TRACKED_STATUSES.includes(o.status);
+  protected readonly leg = computed(
+    () => LEG[this.order()?.status ?? 'assigned'] ?? 'Heading to the customer',
+  );
+  protected readonly minutes = etaMinutes;
 
   /** The tracker: steps done, the current one, those to come; a cancelled or rejected order
    * ends in a red stop after the last step it reached. */
@@ -153,7 +174,22 @@ export class AdminOrderDetail {
     ];
   });
 
+  private readonly journeyList = viewChild<ElementRef<HTMLElement>>('journeyList');
+
   constructor() {
+    // On a narrow screen the tracker scrolls sideways: centre the step reached (the last one
+    // that isn't still to come).
+    afterRenderEffect(() => {
+      this.journey();
+      const list = this.journeyList()?.nativeElement;
+      const reached = Array.from(
+        list?.querySelectorAll<HTMLElement>(':scope > :not(.todo)') ?? [],
+      ).at(-1);
+      if (list && reached) {
+        list.scrollLeft = reached.offsetLeft - (list.clientWidth - reached.offsetWidth) / 2;
+      }
+    });
+
     // Live: the first request is the page load; then any event for this order (status change,
     // rider assigned...) or the slow poll on a visible tab refetches it, so the tracker,
     // badges, activity and actions follow along. Built here (it injects the realtime service),

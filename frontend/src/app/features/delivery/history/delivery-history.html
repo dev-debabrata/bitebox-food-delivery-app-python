@@ -30,7 +30,8 @@
       <li>
         <div class="main">
           <strong
-            >{{ o.restaurantSnapshot.name }} →
+            >{{ o.restaurantSnapshot.name }}
+            <np-icon name="arrow-right" class="mat-icon bb-inline-icon" aria-label="to" />
             {{ o.deliveryAddress.area || o.deliveryAddress.city }}</strong
           >
           <span class="bb-muted"
@@ -47,13 +48,5 @@
       </li>
     }
   </ul>
-  <np-pagination
-    [page]="p.pagination.page"
-    [rows]="p.pagination.limit"
-    [totalRecords]="p.pagination.total"
-    [rowsOptions]="[15, 30, 50]"
-    variant="compact"
-    (pageChange)="list.goTo($event)"
-    (rowsChange)="list.goTo(1, $event)"
-  />
+  <bb-pager [list]="list" [rowsOptions]="[15, 30, 50]" />
 }

@@ -417,6 +417,12 @@ np-icon[matChipAvatar] {
 }
 
 // Round icon-only buttons (more options, close, …). The header bell and cart keep 24px.
+// An icon inside a line of text (e.g. "Restaurant → area"): the text's size, on its baseline.
+.bb-inline-icon {
+  --bb-icon-size: 1em;
+  vertical-align: -0.15em;
+}
+
 .mat-mdc-icon-button:not(.bb-icon-circle) > np-icon {
   --bb-icon-size: 20px;
 }
@@ -707,35 +713,54 @@ np-pagination {
   --pg-glow: transparent;
 }
 
-// np-tabs used as a tab strip only: its panel takes text content, so screens render their own
-// content below and the built-in (empty) panel is hidden.
-// A segmented np-button-toggle that would overflow on phones (e.g. order stages): there it
-// becomes wrapping pills so every option stays visible. Selectors outrank NexPrime's emulated ones.
+// Phones: the compact pagination on one line (its 28px gaps and the "Items per page:" words
+// pushed the arrows onto a second row). The rows dropdown keeps its "Items per page" label for
+// screen readers. Selectors outrank NexPrime's emulated ones.
 @include bp.phone-only {
-  np-button-toggle.bb-toggle-wrap .toggle-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--bb-space-2);
-    overflow: visible;
-    border: 0;
-    background: none;
-    box-shadow: none;
+  np-pagination .pagination.pagination--compact {
+    flex-wrap: nowrap;
+    gap: var(--bb-space-3);
   }
+  np-pagination .pagination--compact .pagination__per-page {
+    font-size: 0;
 
-  np-button-toggle.bb-toggle-wrap .toggle-group .toggle-button {
-    height: 36px;
-    padding-inline: 14px;
-    border: 1px solid var(--ui-border-strong);
-    border-radius: 999px;
-    background: var(--ui-surface);
-  }
-
-  np-button-toggle.bb-toggle-wrap .toggle-group .toggle-button--selected {
-    border-color: var(--ui-primary);
-    background: var(--ui-primary-soft);
+    np-select {
+      font-size: 14px;
+    }
   }
 }
 
+// Phones: a segmented np-button-toggle (a form's "Coupon · Platform offer · Payment offer",
+// "% off · ₹ off · Free delivery") spans the width in equal segments whose labels may wrap,
+// instead of running off a narrow dialog. Selectors outrank NexPrime's emulated ones.
+@include bp.phone-only {
+  np-button-toggle {
+    display: block;
+    width: 100%; // also where a form column would size it to its content
+  }
+  np-button-toggle .toggle-group:not(.toggle-group--vertical) {
+    display: flex;
+    width: 100%;
+
+    .toggle-button {
+      flex: 1 1 0;
+      min-width: 0;
+      height: auto;
+      min-height: var(--toggle-height);
+      padding: 4px 8px;
+      white-space: normal;
+      line-height: 1.15;
+      text-align: center;
+    }
+    // The selected segment is already highlighted; its tick would squeeze a short label.
+    .toggle-check {
+      display: none;
+    }
+  }
+}
+
+// np-tabs used as a tab strip only: its panel takes text content, so screens render their own
+// content below and the built-in (empty) panel is hidden.
 np-tabs.bb-tab-strip .tab-panel {
   display: none;
 }
@@ -1528,11 +1553,10 @@ np-time-picker .time-picker-field {
   }
 }
 
-// A card holding a list or table edge to edge, with a paginator at the bottom.
+// A card holding a list or table edge to edge, with its pagination at the bottom.
 .bb-list-card {
   padding: 0;
   overflow: hidden;
-  --mat-paginator-container-background-color: var(--bb-surface);
 
   .bb-skeleton.row {
     display: block;
@@ -1599,9 +1623,12 @@ bb-list-toolbar + .bb-card {
   tbody tr:last-child td {
     border-bottom: 0;
   }
-  // …unless the pagination follows: then the columns end on a line above it.
-  .bb-table-scroll:is(:has(+ np-pagination), :has(+ mat-paginator)) > & tbody tr:last-child td {
-    border-bottom: 1px solid var(--bb-table-rule);
+  // …unless the pagination follows: then the columns end on a line above it (not on phones,
+  // where rows are cards and every cell of the last card would get a line).
+  @include bp.tablet-up {
+    .bb-table-scroll:has(+ np-pagination, + bb-pager) > & tbody tr:last-child td {
+      border-bottom: 1px solid var(--bb-table-rule);
+    }
   }
   tbody tr.clickable {
     cursor: pointer;
@@ -1805,19 +1832,6 @@ bb-list-toolbar + .bb-card {
   }
 }
 
-// Phones: the paginator drops "Items per page" so the range and arrows fit on one row.
-@include bp.phone-only {
-  .mat-mdc-paginator .mat-mdc-paginator-page-size {
-    display: none;
-  }
-  .mat-mdc-paginator .mat-mdc-paginator-range-actions {
-    flex: 1;
-  }
-  .mat-mdc-paginator .mat-mdc-paginator-range-label {
-    margin-right: auto;
-  }
-}
-
 // Phones: the notification panel is a full-width sheet under the header (8px from each edge)
 // instead of hanging off the bell, which sits left of the avatar. The overlay wrappers are
 // global, so this lives here rather than in the bell component.
@@ -1852,17 +1866,20 @@ bb-list-toolbar + .bb-card {
 
 // Phones: each `.bb-table` row becomes a card. The first cell is the title; every other
 // cell shows its column name (`data-label`, set by the TableLabels directive) on the left
-// and its value on the right. A single row action (menu, button or badge) sits in the
-// top-right corner beside the title; several actions form a right-aligned row at the foot.
-// (`mat-menu` stays in the DOM beside its trigger but takes no space, so it isn't counted.)
-$single-action: ':not(:has(> :nth-child(2):not(mat-menu)))';
+// and its value on the right. A single icon action (⋮) sits beside the title, centred on it;
+// a labelled action or several form a right-aligned row at the foot.
+// (A `mat-menu` or `np-menu` popup stays in the DOM beside its trigger but takes no space, so
+// it isn't counted.)
+$single-action: ':not(:has(> :nth-child(2):not(mat-menu, np-menu)))';
 $text-button: '.mat-mdc-button-base:not(.mat-mdc-icon-button)';
+// A card title without a photo, logo or placeholder tile (an order number, a name and email).
+$text-title: 'td:first-child:not(:has(.bb-avatar, .thumb, img))';
 
 @include bp.phone-only {
-  .bb-table-scroll:has(> .bb-table) {
+  .bb-table-scroll:has(> .bb-table:not(.bb-table--wide)) {
     overflow-x: visible;
   }
-  .bb-table {
+  .bb-table:not(.bb-table--wide) {
     thead {
       display: none;
     }
@@ -1874,21 +1891,19 @@ $text-button: '.mat-mdc-button-base:not(.mat-mdc-icon-button)';
       &:last-child {
         border-bottom: 0;
       }
+      // With actions: a grid, so a single action sits beside the title, centred on it whatever
+      // the title's height (a photo, a sub-line); every other cell spans the card.
       &:has(> td.actions) {
-        position: relative;
-      }
-      // The title keeps clear of a corner action: 44px for an icon button, 104px for a
-      // compact text button (and at least its height, so it never overlaps a value).
-      &:has(> td.actions > .mat-mdc-icon-button:only-child),
-      &:has(> td.actions > .mat-mdc-icon-button:first-child + mat-menu:last-child) {
-        > td:first-child {
-          padding-right: 44px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: var(--bb-space-2);
+
+        > td {
+          grid-column: 1 / -1;
         }
-      }
-      &:has(> td.actions > #{$text-button}:only-child) > td:first-child {
-        padding-right: 104px;
-        min-height: 32px;
-        box-sizing: content-box;
+        > td:first-child {
+          grid-column: 1;
+        }
       }
     }
     tbody td {
@@ -1917,32 +1932,83 @@ $text-button: '.mat-mdc-button-base:not(.mat-mdc-icon-button)';
         font-weight: 600;
         padding-bottom: 6px;
 
+        // A long sub-line under the title (e.g. a restaurant's cuisines) stops at two lines.
         .sub {
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+          line-clamp: 2;
+          overflow: hidden;
           font-weight: 400;
         }
       }
     }
+    // Actions form a right-aligned row at the foot. Beside the title instead: a single icon (⋮),
+    // the "⋮" several buttons fold into (data-table), and a single labelled one (Refund) unless
+    // the title has a photo or logo, whose width plus the button would squeeze the name.
     td.actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--bb-space-2);
+      padding-top: var(--bb-space-2);
+
       #{$text-button} {
         height: 32px;
       }
-      &#{$single-action} {
-        position: absolute;
-        top: 6px;
-        right: 8px;
-        padding: 0;
-      }
-      &#{$single-action}:not(:has(.mat-mdc-icon-button)) {
-        top: 12px;
-        right: 16px;
-      }
-      &:not(#{$single-action}) {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: var(--bb-space-2);
-        padding-top: var(--bb-space-2);
-      }
+    }
+    td.actions#{$single-action}:not(:has(> .txt, > #{$text-button})),
+    td.actions:has(> .more),
+    #{$text-title} ~ td.actions#{$single-action} {
+      grid-area: 1 / 2;
+      align-self: center;
+      padding: 0;
+    }
+    // Beside a text title (an order number, a coupon code over its lines) it lines up with the
+    // first line; beside a photo it stays centred on it.
+    #{$text-title} ~ td.actions:is(#{$single-action}, :has(> .more)) {
+      align-self: start;
+    }
+  }
+}
+
+// A review list row (admin and restaurant Reviews): the whole row opens the order's reviews.
+// Phones: the review fills the width and the chevron sits top right, level with the order number.
+.bb-review-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--bb-space-3);
+  width: 100%;
+  padding: var(--bb-space-3) var(--bb-space-4);
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--bb-surface-alt);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--bb-plum-500);
+    outline-offset: -2px;
+  }
+
+  .chevron {
+    color: var(--bb-ink-muted);
+  }
+
+  @include bp.phone-only {
+    padding-inline: var(--bb-space-3);
+
+    bb-review-order-row {
+      grid-area: 1 / 1 / auto / -1;
+    }
+    .chevron {
+      grid-area: 1 / 2;
+      align-self: start;
     }
   }
 }

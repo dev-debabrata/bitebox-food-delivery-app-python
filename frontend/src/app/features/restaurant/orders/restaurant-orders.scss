@@ -1,16 +1,5 @@
 @use 'breakpoints' as bp;
 
-// Stage tabs scroll sideways on narrow screens instead of wrapping.
-.tabs-scroll {
-  overflow-x: auto;
-  margin-bottom: var(--bb-space-4);
-  padding-bottom: 2px;
-}
-
-.tabs {
-  white-space: nowrap;
-}
-
 .grid {
   display: grid;
   gap: var(--bb-space-4);
@@ -184,13 +173,6 @@
 .pickup-by {
   margin: 4px 0 0;
   font-size: 0.8rem;
-}
-
-// Phones: every stage stays visible as wrapping pills (global .bb-toggle-wrap), not a scroll strip.
-@include bp.phone-only {
-  .tabs-scroll {
-    overflow: visible;
-  }
 }
 
 // "See nearby riders" under a waiting order.

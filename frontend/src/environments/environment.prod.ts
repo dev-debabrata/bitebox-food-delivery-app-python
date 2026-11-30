@@ -1,7 +1,11 @@
 export const environment = {
   production: true,
-  baseUrl: 'https://bitebox-python-backend.vercel.app/api/v1',
-  wsUrl: '',
+  // Same-origin: vercel.json rewrites /api/* to the backend, so the refresh cookie
+  // stays first-party (SameSite=Strict works) and no CORS is involved.
+  baseUrl: '/api/v1',
+  // The live socket goes straight to the API project (Vercel WebSockets, api/ws.py): a rewrite
+  // from this site isn't documented to carry the upgrade. It signs in with the access token.
+  wsUrl: 'wss://bitebox-python-backend.vercel.app/ws/',
 
   map: {
     tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
