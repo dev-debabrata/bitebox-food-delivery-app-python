@@ -5,6 +5,7 @@ import this and override.
 """
 
 from pathlib import Path
+from typing import Any
 
 import environ
 
@@ -123,7 +124,8 @@ REDIS_URL = env.str("REDIS_URL", default="redis://localhost:6379/0")
 CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
-        "CONFIG": {"hosts": [REDIS_URL]},
+        # Fail fast when Redis is unreachable (no read timeout: receiving blocks by design).
+        "CONFIG": {"hosts": [{"address": REDIS_URL, "socket_connect_timeout": 2}]},
     }
 }
 
@@ -330,7 +332,9 @@ PROMOTION_RATE_LIMIT = "10/3600s"
 LOCATION_RATE_LIMIT = env.str("LOCATION_RATE_LIMIT", default="30/60s")
 
 # Rate-limit counters. Production uses Redis so every API instance shares them.
-CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+CACHES: dict[str, dict[str, Any]] = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+}
 
 # ---------------------------------------------------------------------------
 # Django REST Framework
@@ -350,7 +354,8 @@ REST_FRAMEWORK = {
     # Deny by default; public views say `permission_classes = PUBLIC` (common/permissions.py).
     "DEFAULT_PERMISSION_CLASSES": ["common.permissions.IsSignedIn"],
     "UNAUTHENTICATED_USER": None,
-    # Proxies in front of the API (nginx = 1), so rate limits see the real client IP.
+    # Proxies in front of the API (nginx or Vercel = 1), so rate limits, the audit log and sign-in
+    # history see the real client IP (common/http.py#client_ip).
     "NUM_PROXIES": env.int("TRUST_PROXY", default=0),
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }

@@ -213,9 +213,9 @@ Use four browser profiles, or normal and private windows.
 | `MSG91_OTP_TEMPLATE_ID` | | DLT template for sign-in codes (falls back to `MSG91_TEMPLATE_ID`) |
 | `BCRYPT_ROUNDS` | `12` (`4` in tests) | Password hashing cost |
 | `COOKIE_SAMESITE` | `strict` | Set `none` (HTTPS only) when the web app and API are on different sites |
-| `TRUST_PROXY` | unset | Set `1` behind a reverse proxy, so rate limits see real client IPs |
+| `TRUST_PROXY` | unset | Set `1` behind a reverse proxy (nginx, Vercel), so rate limits, the audit log and sign-in history see real client IPs |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | empty | Password-reset email. If empty in development, the link is printed to the console. |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER` | empty, `bitebox` | When all three keys are set, images go to Cloudinary |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER` | empty, `bitebox` | When all three keys are set, images go to Cloudinary, in a sub-folder per purpose: `user-profile-image` (`/uploads/avatars`), `category-image` (`/uploads/category-images`), `restaurant-image` (`/uploads/images`: the cover and gallery), `menu-image` (`/uploads/menu-images`: dishes) and `review-image` (`/uploads/review-images`); KYC documents go to `kyc` as private files |
 | `UPLOAD_DIR`, `PUBLIC_BASE_URL` | `uploads`, `http://localhost:5000` | Local image storage and the origin used in image URLs |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | empty | Enable Razorpay online payment |
 | `RAZORPAY_WEBHOOK_SECRET` | empty | Verifies `/payments/webhooks/razorpay` |
@@ -984,7 +984,7 @@ Customer screens: `/offers` (signed-in customers, filter by kind), the offer rib
 | GET | `/delivery/me` | rider | Profile, current offer, active delivery |
 | PUT | `/delivery/me/vehicle` | rider | Vehicle (needed before going online) |
 | PATCH | `/delivery/me/availability` | rider | Online (with location) / offline; online needs verification |
-| PATCH | `/delivery/me/details` | rider | Home address (`address.line1`, `area`, `city`, `state`, `postalCode`) |
+| PATCH | `/delivery/me/details` | rider | Home address (`address.line1`, `area`, `city`, `state`, `postalCode`) and, optionally, `emergencyContact` (`name`, `phone`, `relation`; null removes it) |
 | POST | `/delivery/me/resubmit` | rider | Send for review again after "documents needed" or a rejection |
 | PUT | `/delivery/me/location` | rider, rate limited | Report position |
 | POST | `/delivery/offers/{id}/accept`, `/decline` | rider | Answer an offer |
