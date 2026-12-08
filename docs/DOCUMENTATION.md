@@ -214,7 +214,9 @@ Use four browser profiles, or normal and private windows.
 | `BCRYPT_ROUNDS` | `12` (`4` in tests) | Password hashing cost |
 | `COOKIE_SAMESITE` | `strict` | Set `none` (HTTPS only) when the web app and API are on different sites |
 | `TRUST_PROXY` | unset | Set `1` behind a reverse proxy (nginx, Vercel), so rate limits, the audit log and sign-in history see real client IPs |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | empty | Password-reset email. If empty in development, the link is printed to the console. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | empty | Password-reset email. If empty in development, the link is printed to the console; in production emails are dropped (never logged). |
+| `API_DOCS_PUBLIC` | on (off in production) | Serve Swagger (`/api/docs`) and the OpenAPI document. Off in production unless set to `true`: it maps every admin endpoint. |
+| `RIDER_STATUS_RATE_LIMIT`, `NEARBY_RIDERS_RATE_LIMIT` | `20/60s` | Rider order steps (stops guessing delivery codes) and a restaurant's "nearby riders" map (only while an order waits for a rider) |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER` | empty, `bitebox` | When all three keys are set, images go to Cloudinary, in a sub-folder per purpose: `user-profile-image` (`/uploads/avatars`), `category-image` (`/uploads/category-images`), `restaurant-image` (`/uploads/images`: the cover and gallery), `menu-image` (`/uploads/menu-images`: dishes) and `review-image` (`/uploads/review-images`); KYC documents go to `kyc` as private files |
 | `UPLOAD_DIR`, `PUBLIC_BASE_URL` | `uploads`, `http://localhost:5000` | Local image storage and the origin used in image URLs |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | empty | Enable Razorpay online payment |
@@ -726,6 +728,7 @@ Socket.IO is attached to the API's HTTP server and served at `/socket.io`.
 | `user:<id>` | Every connected user |
 | `restaurant:<id>` | The restaurant's owner |
 | `admins` | Admins who have `orders:view` |
+| `support` | Admins who have `support:manage` |
 | `order:<id>` | Joined with `track:join` after a database permission check |
 
 **Events:**
@@ -734,6 +737,7 @@ Socket.IO is attached to the API's HTTP server and served at `/socket.io`.
 |---|---|---|
 | `order:updated` | server → client | Order id, number and status. Screens then reload over REST, so MongoDB stays the source of truth. |
 | `notification:new` | server → client | A new in-app notification (bell count) |
+| `support:ticket` | server → `support` room and the requester | Ticket id, status and last activity after a message or status change (internal notes go to staff only). An open ticket chat re-reads the ticket over REST; there is no polling. |
 | `track:join` / `track:leave` | client → server | Start or stop watching an order. The reply includes the last known rider position. |
 | `rider:location` | rider → server | A GPS fix, checked as described below |
 | `order:location` | server → order room | The rider's position, only while the order is assigned, picked up or on the way |
@@ -1038,11 +1042,11 @@ Customer screens: `/offers` (signed-in customers, filter by kind), the offer rib
 | GET | `/admin/operations/dashboard`, `/monitoring`, `/restaurants`, `/performance` | `operations:view` |
 | GET | `/admin/finance/dashboard`, `/transactions/{id}`, `/commission`, `/refunds` | `finance:view` |
 | GET | `/admin/finance/payouts/due`, `/admin/finance/payouts` | `payouts:manage` (plus `finance:view`, required for every `/admin/finance` route) |
-| POST | `/admin/finance/payouts`, `/payouts/{id}/paid`, `/payouts/{id}/cancel` | `payouts:manage` |
-| GET | `/admin/finance/commission/rules`, `/ledger`, `/settlements.csv`, `/payouts/{id}/statement` | `finance:view` |
+| POST | `/admin/finance/payouts`, `/payouts/{id}/paid` (JSON `reference`, or multipart with an optional `receipt` image/PDF up to 5 MB, kept private), `/payouts/{id}/cancel` | `payouts:manage` |
+| GET | `/admin/finance/commission/rules`, `/ledger`, `/settlements.csv`, `/payouts/{id}/statement`, `/payouts/{id}/receipt` | `finance:view` |
 | PUT, DELETE | `/admin/finance/commission/rules` (`{restaurantId?, ratePercent}`), `/commission/rules/{id}` | `payouts:manage` |
 | GET | `/admin/orders/{id}/invoice`; customer `/orders/{id}/invoice` | admin orders / the order's customer |
-| GET | `/my/restaurant/settlements`, `/payouts`, `/payouts/{id}/statement`; `/delivery/settlements`, `/payouts`, `/payouts/{id}/statement` | restaurant / rider |
+| GET | `/my/restaurant/settlements`, `/payouts`, `/payouts/{id}/statement`, `/payouts/{id}/receipt`; `/delivery/settlements`, `/payouts`, `/payouts/{id}/statement`, `/payouts/{id}/receipt` | restaurant / rider |
 | GET | `/admin/support/dashboard`, `/staff`, `/tickets`, `/tickets/{id}` | `support:manage` |
 | PATCH | `/admin/support/tickets/{id}` (status, priority, assignee) | `support:manage` |
 | POST | `/admin/support/tickets/{id}/messages` (reply or internal note), `/escalate` | `support:manage` |

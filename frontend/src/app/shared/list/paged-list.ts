@@ -11,6 +11,8 @@ export function pagedList<T extends { items: readonly unknown[] }>(
     filterKey?: () => string;
     pollMs?: number;
     when?: (event: OrderEvent) => boolean;
+    /** With `pollMs`: keep the timer while the live connection is up (data no order event covers). */
+    pollWhenLive?: boolean;
     limit?: number;
     lazy?: boolean;
     errorText: string;
@@ -41,9 +43,12 @@ export function pagedList<T extends { items: readonly unknown[] }>(
   // Live refresh (built here, in the injection context): its first request is the first load, so
   // a lazy list starts it at `load(1)`, once the page has set its filters.
   const live = opts.pollMs
-    ? liveRefresh(request, { pollMs: opts.pollMs, debounceMs: 1000, when: opts.when }).pipe(
-        takeUntilDestroyed(destroyRef),
-      )
+    ? liveRefresh(request, {
+        pollMs: opts.pollMs,
+        debounceMs: 1000,
+        when: opts.when,
+        pollWhenLive: opts.pollWhenLive,
+      }).pipe(takeUntilDestroyed(destroyRef))
     : null;
   let polling = false;
   const load = (p: number) => {

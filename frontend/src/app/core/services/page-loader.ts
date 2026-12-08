@@ -3,14 +3,9 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { Observable, defer, finalize } from 'rxjs';
 
-/** Requests faster than this never show the bar, so quick calls don't flicker. */
 const SHOW_AFTER_MS = 200;
 let quiet = 0;
 
-/**
- * Subscribes without showing the page loader (polls, live refreshes). HttpClient runs its
- * interceptors synchronously on subscribe, so the interceptor sees the flag.
- */
 export const inBackground = <T>(source: Observable<T>): Observable<T> =>
   new Observable<T>((subscriber) => {
     quiet++;
@@ -21,7 +16,6 @@ export const inBackground = <T>(source: Observable<T>): Observable<T> =>
     }
   });
 
-/** Counts API calls in flight; `visible` turns on once one has been pending for a moment. */
 @Injectable({ providedIn: 'root' })
 export class PageLoader {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));

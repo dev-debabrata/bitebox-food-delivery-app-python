@@ -12,24 +12,15 @@ import { isPlatformBrowser } from '@angular/common';
 import { storageGet, storageSet } from '../../shared/utils/browser-storage';
 
 export type Theme = 'light' | 'dark';
-/** What the user picked; `system` follows the device setting. */
 export type ThemePreference = Theme | 'system';
 
-/** localStorage key; the inline script in index.html reads it too, so keep both in sync. */
 export const THEME_STORAGE_KEY = 'bb-theme';
 
-/** `<meta name="theme-color">` per theme: the browser and installed-app title bar. */
 const META_COLOR: Record<Theme, string> = { light: '#ffffff', dark: '#120c17' };
 
 const isPreference = (value: string | null): value is ThemePreference =>
   value === 'light' || value === 'dark' || value === 'system';
 
-/**
- * Light or dark theme. Sets `data-theme` on `<html>`, which both the BiteBox tokens
- * (styles.scss) and NexPrime read. index.html applies the stored choice before the first
- * paint, so this service only keeps it up to date afterwards. On the server it does nothing,
- * and the page renders light.
- */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly document = inject(DOCUMENT);
@@ -38,7 +29,6 @@ export class ThemeService {
   readonly preference = signal<ThemePreference>('system');
   private readonly systemDark = signal(false);
 
-  /** The theme in effect now. */
   readonly theme = computed<Theme>(() => {
     const preference = this.preference();
     if (preference !== 'system') return preference;
@@ -62,7 +52,6 @@ export class ThemeService {
     effect(() => this.apply(this.theme()));
   }
 
-  /** Switch to the other theme and remember it (an explicit choice, no longer "system"). */
   toggle(): void {
     this.setPreference(this.theme() === 'dark' ? 'light' : 'dark');
   }

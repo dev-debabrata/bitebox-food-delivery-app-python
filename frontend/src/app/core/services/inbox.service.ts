@@ -35,7 +35,6 @@ export class InboxService {
   constructor() {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
     const auth = inject(AuthService);
-    // By id: a token refresh replaces the user object but not the person, so no reload.
     const userId = computed(() => auth.user()?.id);
     effect(() => {
       const id = userId();
@@ -111,7 +110,7 @@ export class InboxService {
   }
 
   private clear(): void {
-    this.loading?.unsubscribe(); // a load still running must not refill the signed-out bell
+    this.loading?.unsubscribe();
     this.items.set([]);
     this.unread.set(0);
     this.loaded.set(false);

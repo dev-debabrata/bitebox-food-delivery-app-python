@@ -469,41 +469,43 @@ RIDER_STATUSES = (S.ARRIVED_AT_RESTAURANT, S.PICKED_UP, S.ON_THE_WAY, S.DELIVERE
 
 def _check_delivery_otp(user: User, order_id: uuid.UUID, otp: str | None) -> None:
     """
-    "Delivered" needs the code the customer got at pickup. Wrong tries are counted (in their own
-    committed transaction, so they stick) and capped; then only support can complete the order.
+    "Delivered" needs the code the customer got at pickup. Each try is reserved before the code is
+    compared, in one conditional update (in its own committed transaction, so it sticks): tries
+    sent in parallel each use one up, so the cap really holds. Then only support can complete it.
     """
     order = (
         Order.objects.filter(pk=order_id, delivery_partner=user)
-        .values("status", "delivery_otp", "delivery_otp_attempts")
+        .values("status", "delivery_otp")
         .first()
     )
     if order is None:
         raise ApiError.not_found("Order not found")
     if order["status"] == S.DELIVERED or not order["delivery_otp"]:
         return  # a repeat (no-op), or picked up before codes existed
-    if order["delivery_otp_attempts"] >= settings.DELIVERY_OTP_MAX_ATTEMPTS:
+    if not otp:
+        raise _otp_error("Ask the customer for their delivery code")
+    limit = settings.DELIVERY_OTP_MAX_ATTEMPTS
+    with transaction.atomic():
+        reserved = Order.objects.filter(
+            pk=order_id, delivery_partner=user, delivery_otp_attempts__lt=limit
+        ).update(delivery_otp_attempts=F("delivery_otp_attempts") + 1)
+    if not reserved:
         raise _conflict(
             "Too many wrong codes. Contact BiteBox support to complete this delivery.", "OTP_LOCKED"
         )
-    if otp and secrets.compare_digest(otp, order["delivery_otp"]):
+    if secrets.compare_digest(otp, order["delivery_otp"]):
         return
-    with transaction.atomic():
-        Order.objects.filter(pk=order_id).update(
-            delivery_otp_attempts=F("delivery_otp_attempts") + 1
-        )
-    left = settings.DELIVERY_OTP_MAX_ATTEMPTS - order["delivery_otp_attempts"] - 1
-    raise ApiError(
+    used = Order.objects.filter(pk=order_id).values_list("delivery_otp_attempts", flat=True).first()
+    left = max(0, limit - (used or limit))
+    raise _otp_error(f"That code is not right. {left} {'try' if left == 1 else 'tries'} left.")
+
+
+def _otp_error(message: str) -> ApiError:
+    return ApiError(
         422,
         "Validation failed",
         code="VALIDATION_ERROR",
-        details=[
-            {
-                "field": "otp",
-                "message": "Ask the customer for their delivery code"
-                if not otp
-                else f"That code is not right. {left} {'try' if left == 1 else 'tries'} left.",
-            }
-        ],
+        details=[{"field": "otp", "message": message}],
     )
 
 

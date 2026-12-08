@@ -28,8 +28,6 @@ export class InstallPromptService {
   private readonly deferred = signal<BeforeInstallPromptEvent | null>(null);
   private readonly _installed = signal(false);
   private readonly _justInstalled = signal(false);
-  // Default to snoozed (true) so SSR never renders the banner into the initial HTML.
-  // The client constructor checks localStorage and enables the banner only if not snoozed.
   private readonly snoozed = signal(true);
 
   readonly platform = signal<DevicePlatformInfo>(detectPlatform());
@@ -94,10 +92,6 @@ export class InstallPromptService {
     setTimeout(() => this._justInstalled.set(false), 6000);
   }
 
-  /**
-   * The how-to-install dialog. Material and the dialog (NexPrime) load only now: this service
-   * starts with the app, and importing them up front put both in every visitor's first download.
-   */
   async showInstructions(): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
     const [{ MatDialog }, { InstallDialog }] = await Promise.all([

@@ -40,7 +40,6 @@ export class AdminPayments {
     optionsSection('status', 'Payment status', PAYMENT_STATUS_LABEL),
     optionsSection('method', 'Payment method', { cod: 'Cash on delivery', online: 'Online' }),
     optionsSection('provider', 'Provider', PROVIDER_LABEL),
-    // Cancelled and rejected orders that were paid still hold money: finance refunds them from here.
     optionsSection('orderState', 'Order', {
       active: 'Active orders',
       delivered: 'Delivered',
@@ -81,7 +80,6 @@ export class AdminPayments {
       sub: (p) => p.failureReason,
     },
   ];
-  /** Retry a failed refund; otherwise refund what's left, or look at the refunds made. */
   protected readonly actions: TableAction<AdminPayment>[] = [
     {
       label: 'Retry refund',
@@ -101,16 +99,16 @@ export class AdminPayments {
       text: true,
       run: (p) => this.refunds(p),
       show: (p) =>
-        !this.retryable(p) && this.hasRefunds(p) && !(this.canRefund && (p.refundablePaise ?? 0) > 0),
+        !this.retryable(p) &&
+        this.hasRefunds(p) &&
+        !(this.canRefund && (p.refundablePaise ?? 0) > 0),
     },
   ];
-
 
   private retryable(p: AdminPayment): boolean {
     return p.refundNeeded && this.canRefund;
   }
 
-  /** Something to refund, or refunds to look at. */
   protected hasRefunds(p: AdminPayment): boolean {
     return (p.refundablePaise ?? 0) > 0 || (p.refundedPaise ?? 0) > 0;
   }

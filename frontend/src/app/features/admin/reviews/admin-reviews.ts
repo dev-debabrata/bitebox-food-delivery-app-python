@@ -28,7 +28,6 @@ import { ReviewAnalyticsPanel } from './review-analytics/review-analytics';
 
 const TABS = ['all', 'reported', 'analytics'] as const;
 
-/** Reviews one row per order (reported orders first in the queue), and rating analytics. */
 @Component({
   selector: 'bb-admin-reviews',
   imports: [
@@ -53,7 +52,6 @@ export class AdminReviews {
   protected readonly activeTab = signal(0);
   protected readonly tab = computed(() => TABS[this.activeTab()]);
 
-  /** The reported tab is the moderation queue, open whatever the status, so it has no status filter. */
   protected readonly filterSections = computed(() => [
     optionsSection('target', 'About', TARGET_PLURAL),
     ...(this.tab() === 'all' ? [optionsSection('status', 'Status', STATUS_LABEL)] : []),
@@ -69,18 +67,17 @@ export class AdminReviews {
       errorText: 'Could not load reviews.',
       extra: () => ({ reported: this.tab() === 'reported' ? 'true' : undefined }),
       pollMs: 60_000,
-      when: () => false, // order events don't change reviews; just the slow poll
+      pollWhenLive: true, // not announced by order events
+      when: () => false,
     },
   );
   protected readonly list = this.reviewList.list;
 
-  /** Tab badge; keeps the last count while the list is cleared for a tab switch. */
   protected readonly reportedCount = linkedSignal<AdminOrderReviewPage | null, number | undefined>({
     source: this.list.data,
     computation: (page, previous) => (page ? page.counts?.reported : previous?.value),
   });
 
-  /** All reviews first, then the moderation queue (with its count), then analytics. */
   protected readonly tabItems = computed(() => [
     { id: 'all', label: 'All reviews', content: '' },
     { id: 'reported', label: 'Reported', content: '', badge: this.reportedCount() || undefined },
@@ -94,7 +91,7 @@ export class AdminReviews {
 
   protected selectTab(index: number): void {
     if (index === this.activeTab()) return;
-    this.list.clear(); // the other tab's rows would otherwise show, dimmed, until the new list loads
+    this.list.clear();
     this.activeTab.set(index);
   }
 

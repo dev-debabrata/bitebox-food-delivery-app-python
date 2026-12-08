@@ -3,7 +3,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { AdminOrdersService } from '../../../core/services/order-management.service';
-import { riderStatusAction, riderStatusChanger } from './rider-account-status';
+import { riderStatusAction, riderStatusChanger } from '../rider-accounts/rider-status';
 import { OrderStatusChip } from '../../../shared/components/order-status-chip/order-status-chip';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { filterOptions, filteredList } from '../../../shared/list/filtered-list';
@@ -49,9 +49,7 @@ export class AdminDeliveryPartners implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly changeStatus = riderStatusChanger();
 
-  /** ?verification=pending (the dashboards' "Review" shortcut) preselects that filter. */
   readonly verification = input<RiderReviewState>();
-  /** "Not submitted" for a pending rider who has not sent everything yet. */
   protected readonly stateOf = (r: AdminRider): RiderReviewState | null =>
     r.verificationStatus
       ? riderReviewState({ status: r.verificationStatus, submitted: r.submitted })
@@ -73,12 +71,13 @@ export class AdminDeliveryPartners implements OnInit {
   protected readonly riders = filteredList((query) => this.api.riders(query), {
     errorText: 'Could not load delivery partners.',
     pollMs: 60_000,
+    pollWhenLive: true, // not announced by order events
     when: (e) => RIDER_EVENTS.includes(e.status),
+    lazy: true, // first load in ngOnInit, with the filter from the link
   });
   protected readonly list = this.riders.list;
 
   protected readonly columns: TableColumn<AdminRider>[] = [
-    // The online dot, the name (a link) and "email · phone".
     { label: 'Rider', key: 'rider' },
     {
       label: 'Verification',
@@ -99,7 +98,6 @@ export class AdminDeliveryPartners implements OnInit {
       sub: (r) => (r.rating?.count ? `${stars(r.rating)} (${r.rating.count})` : null),
       align: 'end',
     },
-    // The current order (opens it) and its status, or "Available" / "Offline".
     { label: 'Availability', align: 'center', key: 'availability' },
     { label: 'Account', align: 'center', badge: (r) => accountStatusBadge(r) },
   ];
@@ -119,6 +117,7 @@ export class AdminDeliveryPartners implements OnInit {
     const preset = this.verification();
     if (preset && preset in RIDER_VERIFICATION_LABEL)
       this.riders.panel.set({ verification: [preset] });
+    this.list.load(1);
   }
 
   protected toggleStatus(rider: AdminRider): void {

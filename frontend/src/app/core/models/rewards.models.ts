@@ -47,10 +47,6 @@ export const TXN_TYPE_LABEL: Record<CoinTxnType, string> = {
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
-/**
- * A ledger row's coin change: "+50", "-20", "held -30", "+50 (held -50)", or "0". Every coin table
- * (admin transactions, a wallet's recent rows, an account's Coins tab) shows it this way.
- */
 export function coinChange(t: Pick<CoinTransaction, 'availableChange' | 'reservedChange'>): string {
   const held = t.reservedChange ? `held ${signed(t.reservedChange)}` : '';
   if (!t.availableChange) return held || '0';
@@ -84,7 +80,12 @@ export interface CoinRules {
   maxPercentOfOrder: number;
   minOrderPaise: number;
   paymentMethods: ('cod' | 'online')[];
-  order: { coinsPerUnit: number; unitPaise: number; minOrderPaise: number; maxCoinsPerOrder: number };
+  order: {
+    coinsPerUnit: number;
+    unitPaise: number;
+    minOrderPaise: number;
+    maxCoinsPerOrder: number;
+  };
   reviewCoins: number;
   expiry: { enabled: boolean; days: Partial<Record<CoinSource, number>> };
 }
@@ -127,7 +128,6 @@ export interface OrderCoins {
 }
 
 // Referrals
-
 export type ReferralStatus =
   | 'REGISTERED'
   | 'FIRST_ORDER_PLACED'
@@ -245,7 +245,12 @@ export interface RewardsOverview {
     next?: string;
     claimedThisYear?: boolean;
   };
-  welcome: { enabled: boolean; coins: number; trigger: 'registration' | 'first_order'; claimed: boolean };
+  welcome: {
+    enabled: boolean;
+    coins: number;
+    trigger: 'registration' | 'first_order';
+    claimed: boolean;
+  };
   totals: { claims: number; coins: number };
 }
 
@@ -258,7 +263,6 @@ export interface CustomerCampaign {
   rewardCoins: number;
   startAt: string;
   endAt: string;
-  /** When this campaign's coins expire; null: the expiry period in the reward settings. */
   coinsExpireAt: string | null;
   status: CampaignStatus;
   conditions: { minOrderPaise: number; firstOrderOnly: boolean; restaurantOnly: boolean };
@@ -285,7 +289,13 @@ export interface RewardConfiguration {
   version: number;
   coinsEnabled: boolean;
   earning: {
-    order: { enabled: boolean; coinsPerUnit: number; unitPaise: number; minOrderPaise: number; maxCoinsPerOrder: number };
+    order: {
+      enabled: boolean;
+      coinsPerUnit: number;
+      unitPaise: number;
+      minOrderPaise: number;
+      maxCoinsPerOrder: number;
+    };
     review: { enabled: boolean; coins: number; minCommentLength: number };
   };
   redemption: {
@@ -320,7 +330,9 @@ export interface RewardConfiguration {
   updatedBy?: string | null;
 }
 
-export type RewardConfigurationPatch = Partial<Omit<RewardConfiguration, 'version' | 'updatedAt' | 'updatedBy'>>;
+export type RewardConfigurationPatch = Partial<
+  Omit<RewardConfiguration, 'version' | 'updatedAt' | 'updatedBy'>
+>;
 
 export interface AdminCampaign {
   id: string;
@@ -331,7 +343,6 @@ export interface AdminCampaign {
   rewardCoins: number;
   startAt: string;
   endAt: string;
-  /** When this campaign's coins expire; null: the expiry period in the reward settings. */
   coinsExpireAt: string | null;
   status: CampaignStatus;
   conditions: {
@@ -341,7 +352,11 @@ export interface AdminCampaign {
     firstOrderOnly: boolean;
     restaurants: string[];
   };
-  limits: { maxClaimsPerCustomer: number; maxTotalClaims: number | null; maxTotalCoins: number | null };
+  limits: {
+    maxClaimsPerCustomer: number;
+    maxTotalClaims: number | null;
+    maxTotalCoins: number | null;
+  };
   stats: { claims: number; coins: number };
   remainingClaims: number | null;
   remainingCoins: number | null;
@@ -357,8 +372,17 @@ export interface AdminCampaignInput {
   startAt: string;
   endAt: string;
   coinsExpireAt?: string | null;
-  conditions: { customerGroup: CustomerGroup; inactiveDays: number; minOrderPaise: number; firstOrderOnly: boolean };
-  limits: { maxClaimsPerCustomer: number; maxTotalClaims: number | null; maxTotalCoins: number | null };
+  conditions: {
+    customerGroup: CustomerGroup;
+    inactiveDays: number;
+    minOrderPaise: number;
+    firstOrderOnly: boolean;
+  };
+  limits: {
+    maxClaimsPerCustomer: number;
+    maxTotalClaims: number | null;
+    maxTotalCoins: number | null;
+  };
 }
 
 export interface AdminCampaignDetail {
@@ -403,12 +427,19 @@ export interface AdminCoinTransaction extends CoinTransaction {
 export interface AdminWalletDetail {
   customer: Person & { role: string; status: string; referralCode: string | null };
   wallet: CoinWallet & { uncollectedReversal: number; seq: number };
-  batches: { source: CoinSource; original: number; remaining: number; earnedAt: string; expiresAt: string | null }[];
+  batches: {
+    source: CoinSource;
+    original: number;
+    remaining: number;
+    earnedAt: string;
+    expiresAt: string | null;
+  }[];
   integrity: { ok: boolean; issues: string[]; rows: number };
   recent: AdminCoinTransaction[];
 }
 
-export type ReferralRewardStatus = 'NONE' | 'HELD' | 'CREDITING' | 'CREDITED' | 'PARTIAL' | 'REJECTED';
+export type ReferralRewardStatus =
+  'NONE' | 'HELD' | 'CREDITING' | 'CREDITED' | 'PARTIAL' | 'REJECTED';
 export const REFERRAL_REWARD_LABEL: Record<ReferralRewardStatus, string> = {
   NONE: 'Not yet',
   HELD: 'Held for review',
@@ -466,9 +497,22 @@ export interface RewardsReport {
   wallets: { total: number; active: number };
   campaigns: {
     active: number;
-    top: { id: string; name: string; type: CampaignType; status: CampaignStatus; claims: number; coins: number }[];
+    top: {
+      id: string;
+      name: string;
+      type: CampaignType;
+      status: CampaignStatus;
+      claims: number;
+      coins: number;
+    }[];
   };
-  referrals: { byStatus: Record<string, number>; total: number; coinsPaid: number; held: number; flagged: number };
+  referrals: {
+    byStatus: Record<string, number>;
+    total: number;
+    coinsPaid: number;
+    held: number;
+    flagged: number;
+  };
   suspicious: {
     heldReferrals: number;
     flaggedReferrals: number;

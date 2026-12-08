@@ -31,7 +31,10 @@ describe('AdminCustomers', () => {
       providers: [
         provideRouter([]),
         { provide: AdminUsersService, useValue: api },
-        { provide: AuthService, useValue: { can: (p: Permission) => permissions.includes(p), user: signal(null) } },
+        {
+          provide: AuthService,
+          useValue: { can: (p: Permission) => permissions.includes(p), user: signal(null) },
+        },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(AdminCustomers);
@@ -42,7 +45,10 @@ describe('AdminCustomers', () => {
   beforeEach(() => {
     api.customers.mockReset().mockReturnValue(
       of({
-        items: [row('0000000000000000aabbccdd', 'Asha Verma'), row('0000000000000000eeff0011', 'Ravi Kumar', { status: 'blocked' })],
+        items: [
+          row('0000000000000000aabbccdd', 'Asha Verma'),
+          row('0000000000000000eeff0011', 'Ravi Kumar', { status: 'blocked' }),
+        ],
         pagination: { page: 1, limit: 20, total: 2, totalPages: 1 },
       }),
     );
@@ -50,7 +56,9 @@ describe('AdminCustomers', () => {
 
   it('lists customers with their id, totals and status, newest first', async () => {
     const el = await create(['customers:view']);
-    expect(api.customers).toHaveBeenCalledWith(expect.objectContaining({ sort: 'newest', page: 1 }));
+    expect(api.customers).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: 'newest', page: 1 }),
+    );
     const rows = el.querySelectorAll('tbody tr');
     expect(rows.length).toBe(2);
     expect(rows[0].textContent).toContain('#AABBCCDD');

@@ -6,6 +6,8 @@ from .base import *
 
 DEBUG = False
 PAYMENTS_MOCK_ENABLED = False  # simulated payments never run in production
+# The API map (every admin endpoint) isn't published unless asked for (API_DOCS_PUBLIC=true).
+API_DOCS_PUBLIC = env.bool("API_DOCS_PUBLIC", default=False)
 
 if len(SECRET_KEY) < 32:
     raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set (32+ characters)")
@@ -14,7 +16,18 @@ if len(JWT_SECRET) < 32:
 if not SMTP_HOST:
     import warnings
 
-    warnings.warn("SMTP_HOST is not set; password-reset emails will log to console.", stacklevel=1)
+    # Never the console backend here: it prints whole emails (sign-up codes, reset and
+    # verification links) into the server log. Without SMTP they are dropped instead.
+    EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
+    warnings.warn("SMTP_HOST is not set; emails (codes, reset links) are not sent.", stacklevel=1)
+if env.str("SMS_PROVIDER", default="") in ("console", "test"):
+    import warnings
+
+    # Those providers write the text (a sign-in code) to the log: SMS is off instead.
+    SMS_PROVIDER = ""
+    warnings.warn(
+        "SMS_PROVIDER console/test is not allowed in production; SMS is off.", stacklevel=1
+    )
 if not FIELD_ENCRYPTION_KEY:
     raise ImproperlyConfigured("FIELD_ENCRYPTION_KEY must be set (32 bytes, base64)")
 if not ALLOWED_HOSTS:

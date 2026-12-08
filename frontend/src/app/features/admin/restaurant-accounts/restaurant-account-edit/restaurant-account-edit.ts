@@ -7,10 +7,6 @@ import { loaded } from '../../../../shared/coupons/coupon-list';
 import { RestaurantDetails } from '../../../../shared/components/restaurant-details/restaurant-details';
 import { RestaurantLegalForm } from '../../../../shared/components/restaurant-legal-form/restaurant-legal-form';
 
-/**
- * Edit a restaurant account: the partner's own details and legal forms, saving through the admin
- * API (an admin MyRestaurantService). Approval, commission and bank details are changed elsewhere.
- */
 @Component({
   selector: 'bb-restaurant-account-edit',
   imports: [DetailNav, RestaurantDetails, RestaurantLegalForm],

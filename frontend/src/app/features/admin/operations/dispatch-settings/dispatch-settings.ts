@@ -18,7 +18,6 @@ import {
 } from '../../../../shared/utils/api-error';
 import { numberRange } from '../../../../shared/validators/form-rules';
 
-/** The two distances, each with its default, card text and validation label. */
 const RULES = [
   {
     key: 'maxPickupDistanceKm',
@@ -44,10 +43,6 @@ const RULES = [
 
 type Distances = Record<keyof DistanceSettings, number | null>;
 
-/**
- * The two distance rules admins set: how far a rider may be from the restaurant to be offered its
- * orders, and how far a customer may be from a restaurant to see it and order from it.
- */
 @Component({
   selector: 'bb-dispatch-settings',
   imports: [DatePipe, FormRoot, NP_FORM_FIELDS, IconComponent, PageHeader],
@@ -67,7 +62,6 @@ export class DispatchSettingsPage {
   );
 
   protected readonly rules = RULES;
-  /** The form starts from the saved distances. */
   protected readonly model = linkedSignal<Distances>(() => ({
     maxPickupDistanceKm: this.data()?.maxPickupDistanceKm ?? null,
     maxDeliveryDistanceKm: this.data()?.maxDeliveryDistanceKm ?? null,

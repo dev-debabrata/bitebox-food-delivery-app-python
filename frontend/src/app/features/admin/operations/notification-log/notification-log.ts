@@ -1,6 +1,7 @@
 import { Pager } from '../../../../shared/components/pager/pager';
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { form } from '@angular/forms/signals';
 import { finalize } from 'rxjs';
 import { ButtonComponent, IconComponent, SelectOption } from 'nexprime';
@@ -35,7 +36,6 @@ const options = (any: string, labels: Record<string, string>): SelectOption[] =>
   ...Object.entries(labels).map(([value, label]) => ({ value, label })),
 ];
 
-/** What went out on push, email, SMS and app push; failures retry by themselves, dead ones here. */
 @Component({
   selector: 'bb-notification-log',
   imports: [
@@ -54,6 +54,7 @@ const options = (any: string, labels: Record<string, string>): SelectOption[] =>
 export class NotificationLog {
   private readonly api = inject(NotificationDeliveriesService);
   private readonly notify = inject(NotificationService);
+  private readonly auth = inject(AuthService);
   protected readonly status = STATUS;
   protected readonly channelLabel = CHANNEL_LABEL;
 
@@ -65,6 +66,8 @@ export class NotificationLog {
   );
   protected readonly channelOptions = options('Any channel', CHANNEL_LABEL);
   protected readonly retrying = signal<string | null>(null);
+  /** Resending is an action (the API wants orders:manage too), not just viewing the log. */
+  protected readonly canRetry = computed(() => this.auth.can('orders:manage'));
 
   protected readonly list = pagedList(
     (page, limit) => {
@@ -79,6 +82,7 @@ export class NotificationLog {
     {
       filterKey: () => JSON.stringify(this.filterModel()),
       pollMs: 60_000,
+      pollWhenLive: true, // not announced by order events
       errorText: 'Could not load the notification log.',
     },
   );

@@ -39,7 +39,8 @@
       </p>
     </div>
     <p class="bb-muted small policy">
-      <np-icon name="lock" class="mat-icon" matButtonIcon />Admins can hide, remove or restore a review, never edit its words.
+      <np-icon name="lock" class="mat-icon" matButtonIcon />Admins can hide, remove or restore a
+      review, never edit its words.
     </p>
     @if (r.response?.text) {
       <bb-review-reply [reply]="r.response!" [responder]="r.restaurant?.name ?? 'The restaurant'" />
@@ -54,7 +55,9 @@
           <li>
             <bb-stars [value]="e.rating" size="sm" />
             <span>{{ e.comment || 'No comment' }}</span>
-            <span class="bb-muted small">replaced {{ e.replacedAt | date: 'd MMM y, h:mm a' }}</span>
+            <span class="bb-muted small"
+              >replaced {{ e.replacedAt | date: 'd MMM y, h:mm a' }}</span
+            >
           </li>
         }
       </ol>
@@ -75,7 +78,8 @@
               <span>“{{ rep.note }}”</span>
             }
             <span class="bb-muted small">
-              {{ rep.reporterName ?? 'A user' }} ({{ rep.reporterRole }}) · {{ rep.createdAt | date: 'd MMM, h:mm a' }}
+              {{ rep.reporterName ?? 'A user' }} ({{ rep.reporterRole }}) ·
+              {{ rep.createdAt | date: 'd MMM, h:mm a' }}
               @if (rep.resolvedBy) {
                 · closed by {{ rep.resolvedBy }}
               }

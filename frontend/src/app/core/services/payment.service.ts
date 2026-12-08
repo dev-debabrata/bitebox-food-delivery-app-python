@@ -98,9 +98,7 @@ export class PaymentService {
         name: 'BiteBox',
         description: `Order ${session.orderNumber}`,
         theme: { color: '#2e1a3d' },
-        // The order was priced for one channel (its payment offer): offer only that one.
         ...(session.channel ? { config: onlyMethod(session.channel) } : {}),
-        // Saved cards: Razorpay offers to save the card (with consent) and shows saved ones.
         ...(session.customerId ? { customer_id: session.customerId, remember_customer: true } : {}),
         handler: (result: RazorpayResult) => resolve(result),
         modal: { ondismiss: () => resolve(null) },

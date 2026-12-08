@@ -50,7 +50,7 @@
           </div>
           <span class="bb-badge {{ status[d.status].tone }}">{{ status[d.status].label }}</span>
           <div class="action">
-            @if (d.status === 'dead' || d.status === 'failed') {
+            @if ((d.status === 'dead' || d.status === 'failed') && canRetry()) {
               <np-button
                 size="small"
                 variant="outlined"

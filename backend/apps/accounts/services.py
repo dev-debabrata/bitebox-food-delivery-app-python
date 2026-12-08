@@ -109,7 +109,8 @@ def end_sessions(user: User, reason: str, *, fields: tuple[str, ...] = ()) -> No
 
 
 def _phone_taken(phone: str, exclude: uuid.UUID | None = None) -> bool:
-    qs = User.objects.filter(phone=phone)
+    """In any stored form (90000 00531, +919000000531…): one number, one account."""
+    qs = otp.phone_owners(phone)
     return (qs.exclude(pk=exclude) if exclude else qs).exists()
 
 

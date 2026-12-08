@@ -1,6 +1,4 @@
-/** `operator` has no preset: only the permissions the super admin ticks for that person. */
 export type StaffAdminRole = 'operations_admin' | 'finance_admin' | 'support_admin' | 'operator';
-/** `admin` is the super admin; the staff admin roles each get a slice of the admin panel. */
 export type AdminRole = 'admin' | StaffAdminRole;
 export type Role = 'customer' | 'restaurant' | 'delivery' | AdminRole;
 export type SelfRegisterRole = 'customer' | 'restaurant' | 'delivery';
@@ -51,7 +49,11 @@ export type Permission =
 export type UserStatus = 'active' | 'inactive' | 'suspended' | 'blocked';
 export const USER_STATUS_META: Record<UserStatus, { label: string; tone: string; hint: string }> = {
   active: { label: 'Active', tone: 'tone-good', hint: 'Can sign in and use BiteBox.' },
-  inactive: { label: 'Inactive', tone: 'tone-muted', hint: 'Switched off, e.g. closed on request.' },
+  inactive: {
+    label: 'Inactive',
+    tone: 'tone-muted',
+    hint: 'Switched off, e.g. closed on request.',
+  },
   suspended: { label: 'Suspended', tone: 'tone-warn', hint: 'Temporarily locked out.' },
   blocked: { label: 'Blocked', tone: 'tone-bad', hint: 'Permanently banned.' },
 };
@@ -71,20 +73,15 @@ export interface User {
   phone?: string;
   role: Role;
   status: UserStatus;
-  /** Admin roles only: what they can do (the role's preset, or their own list). */
   permissions?: Permission[];
-  /** Admin roles only: their own list; null/absent = the role's preset. */
   customPermissions?: Permission[] | null;
-  /** Why the account is not active (admins see it). */
   statusReason?: string;
   statusChangedAt?: string;
   gender?: Gender;
   lastLoginAt?: string;
-  /** Set once the person confirmed the address (link) or the number (SMS code). */
   emailVerified?: boolean;
   phoneVerified?: boolean;
   avatarUrl?: string;
-  /** "1995-11-05" (customers who saved it). */
   birthDate?: string;
   referralCode?: string;
   createdAt: string;
@@ -96,7 +93,6 @@ export interface CodeSent {
   message: string;
   resendInSeconds: number;
   expiresInSeconds: number;
-  /** Sign-up only: false when the API creates accounts without a code (no code was sent). */
   codeRequired?: boolean;
 }
 
@@ -117,18 +113,14 @@ export interface RegisterRequest {
   phone?: string;
   password: string;
   role: SelfRegisterRole;
-  /** A friend's referral code (customers only). */
   referralCode?: string;
-  /** The SMS code from POST /auth/register/code. */
   code?: string;
 }
 
 export interface UpdateProfileRequest {
   name?: string;
   phone?: string;
-  /** null removes the photo. */
   avatarUrl?: string | null;
-  /** null clears it. */
   gender?: Gender | null;
 }
 
@@ -162,7 +154,11 @@ export const ROLE_META: Record<
 };
 
 /** The permission family of each member role (customers:edit, riders:status...). */
-export const MEMBER_KIND = { customer: 'customers', restaurant: 'restaurants', delivery: 'riders' } as const;
+export const MEMBER_KIND = {
+  customer: 'customers',
+  restaurant: 'restaurants',
+  delivery: 'riders',
+} as const;
 
 export const initialsOf = (name = ''): string =>
   name

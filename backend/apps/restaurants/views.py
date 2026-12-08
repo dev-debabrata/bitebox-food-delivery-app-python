@@ -15,13 +15,15 @@ from apps.accounts.authentication import current_user
 from apps.audit.services import audited
 from apps.dispatch.services import nearby_free_riders
 from apps.menus import services as menus
+from apps.orders.models import Order, OrderStatus
 from apps.rbac.roles import Permission, Role
-from common.api import ok
+from common.api import ApiError, ok
 from common.filters import FACETS_PARAM, day_params, facets_page, multi_param, page_params
 from common.http import PublicCacheMixin
 from common.pagination import Page
 from common.permissions import PUBLIC, permission_required, role_required
 from common.schema import envelope, errors
+from common.throttling import rate_limit
 from common.validation import field_error, parse_id, validated
 
 from . import services
@@ -129,13 +131,30 @@ PARTNER = [role_required(Role.RESTAURANT)]
 
 
 class NearbyRidersView(APIView):
-    """While an order waits for a rider: the free riders within the pickup distance."""
+    """
+    While an order waits for a rider: the free riders within the pickup distance. Only for a live
+    restaurant with an order ready and no rider yet (the moment the restaurant's map shows them),
+    so a partner account can't poll where riders are at other times.
+    """
 
     permission_classes = PARTNER
+    throttle_classes = [
+        rate_limit("NEARBY_RIDERS_RATE_LIMIT", "Too many requests. Try again shortly.")
+    ]
 
-    @extend_schema(tags=["Partner"], responses={200: ANY, **errors(401, 403, 404)})
+    @extend_schema(tags=["Partner"], responses={200: ANY, **errors(401, 403, 404, 409, 429)})
     def get(self, request: Request) -> Response:
-        point = services.require_own_restaurant(current_user(request)).location
+        restaurant = services.require_own_restaurant(current_user(request))
+        waiting = Order.objects.filter(
+            restaurant=restaurant,
+            status=OrderStatus.READY_FOR_PICKUP,
+            delivery_partner__isnull=True,
+        ).exists()
+        if restaurant.status != RestaurantStatus.APPROVED or not waiting:
+            raise ApiError.conflict(
+                "Nearby riders show while an order waits for one.", code="NO_ORDER_WAITING"
+            )
+        point = restaurant.location
         here = {"latitude": point.lat, "longitude": point.lng}
         return ok({"restaurant": here, **nearby_free_riders(point)})
 

@@ -5,6 +5,7 @@ from typing import Any
 from channels.db import database_sync_to_async
 
 from apps.accounts.authentication import user_for_token
+from apps.accounts.models import User, UserStatus
 from apps.accounts.tokens import TokenExpired, TokenInvalid, verify_access_token
 from common.api import ApiError
 
@@ -28,6 +29,17 @@ async def session_from_token(token: Any) -> tuple[Any, int] | None:
     if not isinstance(token, str) or not token:
         return None
     return await _session(token)
+
+
+@database_sync_to_async
+def still_signed_in(user: Any) -> bool:
+    """
+    The socket's account is still active and its sign-in not revoked (a suspension, password or
+    role change bumps token_version), as HTTP checks on every request.
+    """
+    return User.objects.filter(
+        pk=user.pk, status=UserStatus.ACTIVE, token_version=user.token_version
+    ).exists()
 
 
 async def user_from_token(token: Any) -> Any | None:

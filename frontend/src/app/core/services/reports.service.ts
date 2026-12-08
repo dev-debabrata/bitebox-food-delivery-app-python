@@ -33,10 +33,6 @@ export class ReportsService {
       .pipe(map((r) => r.data));
   }
 
-  /**
-   * Every payment: status, method, provider, orderState, restaurant (one or several each), search,
-   * customer (user id), from/to (ISO instants); `facets: 1` adds the Filters panel's counts.
-   */
   payments(query: ListQuery): Observable<Faceted<AdminPayment>> {
     return this.http
       .get<ApiResponse<Faceted<AdminPayment>>>(`${this.api}/admin/payments`, {

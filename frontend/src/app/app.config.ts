@@ -23,10 +23,14 @@ import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { serverApiInterceptor } from './core/interceptors/server-api.interceptor';
 import { pageLoaderInterceptor } from './core/services/page-loader';
 import { AuthService } from './core/auth/auth.service';
+import { provideNexPrimeIcons } from 'nexprime';
+import { APP_ICONS } from './nexprime-icons';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // NexPrime icons bundled with the app: no icons/<name>.svg requests
+    provideNexPrimeIcons(APP_ICONS),
     provideRouter(
       routes,
       withComponentInputBinding(),

@@ -58,7 +58,6 @@ export const permissionGuard =
       const role = auth.role();
       if (!role) return router.createUrlTree(['/login']);
       if (permissions.some((p) => auth.can(p))) return true;
-      // Back to the role's home, unless that is this very page (would redirect forever).
       const home = ROLE_META[role].home;
       return router.createUrlTree([state.url.split('?')[0] === home ? '/forbidden' : home]);
     });

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { filter } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -25,7 +33,6 @@ import {
 import { ReverseDialog } from '../reverse-dialog/reverse-dialog';
 import { WalletDialog } from '../wallet-dialog/wallet-dialog';
 
-/** The coin ledger across all customers, with wallet details and reward reversals. */
 @Component({
   selector: 'bb-coin-transactions',
   imports: [ListToolbar, ListEmpty, PageHeader, DataTable, BbCell, BbEmpty],
@@ -38,10 +45,8 @@ export class CoinTransactionsPage {
   private readonly dialog = inject(MatDialog);
   private readonly notify = inject(NotificationService);
   protected readonly canManage = inject(AuthService).can('rewards:manage');
-  /** ?userId= from other pages (one customer's history). */
   readonly userId = input<string>();
 
-  /** The customer whose history is shown ('' for everyone). */
   protected readonly customer = signal('');
 
   protected readonly filterSections = [
@@ -91,17 +96,24 @@ export class CoinTransactionsPage {
   }
 
   protected wallet(t: AdminCoinTransaction): void {
-    if (t.customer) this.dialog.open(WalletDialog, { data: t.customer.id, width: '760px', maxWidth: '95vw' });
+    if (t.customer)
+      this.dialog.open(WalletDialog, { data: t.customer.id, width: '760px', maxWidth: '95vw' });
   }
 
   protected reverse(t: AdminCoinTransaction): void {
     this.dialog
-      .open<ReverseDialog, AdminCoinTransaction, AdminCoinTransaction>(ReverseDialog, { data: t, width: '480px', maxWidth: '95vw' })
+      .open<ReverseDialog, AdminCoinTransaction, AdminCoinTransaction>(ReverseDialog, {
+        data: t,
+        width: '480px',
+        maxWidth: '95vw',
+      })
       .afterClosed()
       .pipe(filter(Boolean))
       .subscribe((row) => {
         this.notify.success(
-          row.shortfall ? `${row.coins} coins reversed; ${row.shortfall} were already spent` : `${row.coins} coins reversed`,
+          row.shortfall
+            ? `${row.coins} coins reversed; ${row.shortfall} were already spent`
+            : `${row.coins} coins reversed`,
         );
         this.list.reload();
       });

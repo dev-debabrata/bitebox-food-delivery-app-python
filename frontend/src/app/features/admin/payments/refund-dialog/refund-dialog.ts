@@ -37,10 +37,6 @@ import {
 } from '../../../../core/models/payment.models';
 import { InrPipe, formatPaise, rupeesToPaise } from '../../../../shared/pipes/money.pipes';
 
-/**
- * Full or partial refund of one payment (finance, `refunds:manage`), with the refunds so far.
- * Online refunds go back through the gateway; cash refunds are paid by hand and marked here.
- */
 @Component({
   selector: 'bb-refund-dialog',
   imports: [
@@ -76,7 +72,6 @@ export class RefundDialog {
 
   protected readonly error = signal<string | null>(null);
   protected readonly marking = signal<string | null>(null);
-  /** One key per refund attempt: a double click or a retried request refunds once. */
   private key = crypto.randomUUID();
 
   protected readonly model = signal({ amount: null as number | null, reason: '' });
@@ -135,6 +130,5 @@ export class RefundDialog {
   }
 }
 
-/** Emits once the dialog closes (refunds may have changed either way). */
 export const openRefund = (dialog: BbDialog, payment: AdminPayment) =>
   dialog.open(RefundDialog, { data: payment, width: '520px' }).closed;

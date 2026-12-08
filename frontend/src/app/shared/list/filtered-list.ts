@@ -66,7 +66,15 @@ export function filtersToQuery(v: FilterValue, instants = false): ListQuery {
       if (!(value instanceof Date)) return [];
       if (!instants) return [[key, isoDay(value)]];
       const end = /(^to|To)$/.test(key); // `to` / `joinedTo`: the end of that day
-      const day = new Date(value.getFullYear(), value.getMonth(), value.getDate(), end ? 23 : 0, end ? 59 : 0, end ? 59 : 0, end ? 999 : 0);
+      const day = new Date(
+        value.getFullYear(),
+        value.getMonth(),
+        value.getDate(),
+        end ? 23 : 0,
+        end ? 59 : 0,
+        end ? 59 : 0,
+        end ? 999 : 0,
+      );
       return [[key, day.toISOString()]];
     }),
   );
@@ -88,6 +96,8 @@ export function filteredList<P extends Faceted<unknown>>(
     pollMs?: number;
     /** With `pollMs`: which live order events refresh the list (default: all). */
     when?: (event: OrderEvent) => boolean;
+    /** With `pollMs`: keep the timer while the live connection is up (see liveRefresh). */
+    pollWhenLive?: boolean;
     /** Wait for `list.load(1)`, e.g. until the route's inputs are set (`ngOnInit`). */
     lazy?: boolean;
     /** Fixed parameters outside the panel, e.g. the status tab or a customer from a link. */
@@ -114,6 +124,7 @@ export function filteredList<P extends Faceted<unknown>>(
       limit: opts.limit,
       pollMs: opts.pollMs,
       when: opts.when,
+      pollWhenLive: opts.pollWhenLive,
       lazy: opts.lazy,
     }),
     /** Total and per-option counts for the panel's draft (with today's search). */

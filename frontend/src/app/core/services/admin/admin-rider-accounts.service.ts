@@ -27,7 +27,6 @@ export interface RiderAccountRow {
   createdAt: string;
   verificationStatus: RiderVerificationStatus;
   isOnline: boolean;
-  /** Online and carrying an order. */
   busy: boolean;
   vehicleType: VehicleType | null;
   vehicleNumber: string | null;

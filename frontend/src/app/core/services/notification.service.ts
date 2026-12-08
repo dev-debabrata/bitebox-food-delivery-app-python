@@ -22,10 +22,6 @@ export class NotificationService {
     this.show(message, 'OK', { duration: 3500 });
   }
 
-  /**
-   * Phones: at the top (at the bottom it would cover the cart bar, the floating buttons and the
-   * tab bar). Tablets and desktops: the bottom-right corner, out of the content's way.
-   */
   private show(message: string, action: string, config: MatSnackBarConfig): void {
     this.snackBar.open(message, action, {
       ...config,

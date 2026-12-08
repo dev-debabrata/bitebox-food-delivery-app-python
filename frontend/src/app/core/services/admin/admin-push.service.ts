@@ -7,11 +7,9 @@ import { ApiResponse } from '../../models/api.models';
 export interface PromotionInput {
   title: string;
   body: string;
-  /** A BiteBox page such as /restaurants (optional). */
   link?: string;
 }
 
-/** Promotional push notifications (permission promotions:send). */
 @Injectable({ providedIn: 'root' })
 export class AdminPushService {
   private readonly http = inject(HttpClient);

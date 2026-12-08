@@ -1,17 +1,8 @@
-/**
- * The live connection behind RealtimeService.
- * Connects to the Django API's WebSocket at `/ws/` (Django Channels).
- *
- * Lifecycle events are delivered like server events: `connect` (signed in and ready),
- * `disconnect`, and `unauthorized` (the server refused the token: refresh it and `reconnect()`).
- */
 export interface RealtimeTransport {
   readonly isConnected: boolean;
   on(event: string, handler: (data: any) => void): void;
   off(event: string, handler: (data: any) => void): void;
-  /** A request the server acknowledges. Rejects on timeout. */
   request<T>(type: string, data: unknown, timeoutMs: number): Promise<T>;
-  /** Fire and forget. Dropped when not connected. */
   send(type: string, data: unknown): void;
   reconnect(): void;
   close(): void;
@@ -37,7 +28,6 @@ class Emitter {
   }
 }
 
-/** Close code the Django server uses for a missing, invalid or expired token. */
 export const CLOSE_UNAUTHORIZED = 4401;
 const HEARTBEAT_MS = 25_000;
 const MAX_BACKOFF_MS = 30_000;
@@ -48,12 +38,6 @@ interface Pending {
   timer: ReturnType<typeof setTimeout>;
 }
 
-/**
- * Django Channels socket. Protocol (backend/apps/realtime/consumers.py):
- * `{type: 'auth', token}` first, then `{type: 'ready'}`; requests carry an `id` and are answered
- * by `{type: 'ack', id, data}`; server events are `{type: <event>, data}`.
- * Network drops reconnect with backoff; a 4401 close asks for a fresh token instead.
- */
 export class DjangoSocketTransport implements RealtimeTransport {
   private readonly events = new Emitter();
   private readonly pending = new Map<number, Pending>();
@@ -63,6 +47,7 @@ export class DjangoSocketTransport implements RealtimeTransport {
   private nextId = 1;
   private attempts = 0;
   private heartbeat: ReturnType<typeof setInterval> | null = null;
+  private lastHeard = 0; // when the server last sent anything (pongs included)
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -132,6 +117,7 @@ export class DjangoSocketTransport implements RealtimeTransport {
   }
 
   private receive(raw: unknown): void {
+    this.lastHeard = Date.now();
     let frame: { type?: string; id?: number; data?: unknown };
     try {
       frame = JSON.parse(String(raw));
@@ -142,7 +128,7 @@ export class DjangoSocketTransport implements RealtimeTransport {
       case 'ready':
         this.ready = true;
         this.attempts = 0;
-        this.heartbeat = setInterval(() => this.ws?.send('{"type":"ping"}'), HEARTBEAT_MS);
+        this.heartbeat = setInterval(() => this.beat(), HEARTBEAT_MS);
         this.events.fire('connect');
         return;
       case 'ack': {
@@ -161,7 +147,13 @@ export class DjangoSocketTransport implements RealtimeTransport {
     }
   }
 
-  /** Detach and close the current socket without triggering a reconnect. */
+  private beat(): void {
+    if (Date.now() - this.lastHeard < 2 * HEARTBEAT_MS)
+      return void this.ws?.send('{"type":"ping"}');
+    this.drop();
+    this.scheduleRetry();
+  }
+
   private drop(): void {
     const ws = this.ws;
     this.ws = null;

@@ -40,11 +40,6 @@ import { recordTabs } from '../../account-tabs';
 import { KYC_META, kycBadge } from '../../restaurant-accounts/restaurant-status';
 import { DECISIONS, Decision, availabilityOf } from '../rider-status';
 
-/**
- * One delivery partner: personal details, vehicle, KYC and bank, deliveries, payouts, reviews,
- * complaints, availability history, sign-ins and admin log. Verification needs riders:approve;
- * taking a rider offline needs riders:status.
- */
 @Component({
   selector: 'bb-rider-account',
   imports: [
@@ -75,7 +70,6 @@ export class RiderAccount {
   protected readonly verificationLabel = RIDER_VERIFICATION_LABEL;
   protected readonly verificationTone = RIDER_VERIFICATION_TONE;
   protected readonly kycMeta = KYC_META;
-  /** The Personal info tab's address and emergency contact, written out (null: not added). */
   protected readonly contactLines = computed(() => {
     const r = this.data()?.rider;
     const e = r?.emergencyContact;

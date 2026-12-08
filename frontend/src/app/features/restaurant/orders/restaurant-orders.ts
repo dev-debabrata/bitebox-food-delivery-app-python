@@ -26,7 +26,7 @@ import { interval } from 'rxjs';
 import { errorMessage } from '../../../shared/utils/api-error';
 import { NotificationService } from '../../../core/services/notification.service';
 import { RestaurantOrdersService } from '../../../core/services/order-management.service';
-import { RestaurantOrderBoard } from '../../../core/services/restaurant-order-board';
+import { RestaurantOrderBoard } from '../../../core/services/restaurant-order-board.service';
 import { confirmed } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { ListEmpty } from '../../../shared/components/list-empty/list-empty';

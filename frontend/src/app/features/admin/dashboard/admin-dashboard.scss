@@ -166,7 +166,11 @@ a.tile {
   justify-content: flex-start;
   border: 0;
   background:
-    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--bb-amber) 30%, transparent), transparent 45%),
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--bb-amber) 30%, transparent),
+      transparent 45%
+    ),
     linear-gradient(150deg, var(--bb-brand), var(--bb-brand-700));
   color: var(--bb-on-brand);
   box-shadow: var(--bb-shadow);

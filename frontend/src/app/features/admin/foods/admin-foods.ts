@@ -32,14 +32,11 @@ export class AdminFoods implements OnInit {
   private readonly service = inject(AdminCatalogService);
   private readonly bbDialog = inject(BbDialog);
   private readonly auth = inject(AuthService);
-  /** Viewing needs restaurants:view; changing dishes needs restaurants:manage. */
   protected readonly canManage = () => this.auth.can('restaurants:manage');
   private readonly notify = inject(NotificationService);
 
-  /** ?restaurant=<id> (the restaurant review's "Menu" link) preselects that restaurant. */
   readonly restaurant = input<string>();
 
-  /** Names of the restaurants on this page, for a preselected restaurant's chip. */
   private readonly restaurantNames = computed(
     () =>
       new Map(
@@ -51,7 +48,6 @@ export class AdminFoods implements OnInit {
   );
 
   protected readonly filterSections: FilterSection[] = [
-    // Restaurants and categories that have dishes (the API's counts, with their names).
     {
       kind: 'options',
       key: 'restaurant',
@@ -80,7 +76,6 @@ export class AdminFoods implements OnInit {
   protected readonly list = this.foods.list;
 
   protected readonly columns: TableColumn<AdminFoodItem>[] = [
-    // The veg/non-veg marker and the name.
     { label: 'Dish', key: 'dish' },
     {
       label: 'Restaurant',
@@ -102,7 +97,6 @@ export class AdminFoods implements OnInit {
   }
 
   protected toggle(item: AdminFoodItem, checked: boolean): void {
-    // Shown at once, restored if the save fails.
     const set = (isAvailable: boolean) =>
       this.list.update((items) => items.map((i) => (i.id === item.id ? { ...i, isAvailable } : i)));
     set(checked);

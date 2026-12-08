@@ -81,10 +81,6 @@ export class MyRestaurantService {
       .pipe(map((res) => res.data.restaurant));
   }
 
-  /**
-   * The menu: search, plus category, type (veg, non_veg) and availability (one value or several,
-   * the Filters panel); `facets: 1` adds its counts.
-   */
   foods(query: ListQuery = {}): Observable<Faceted<FoodItem>> {
     return this.http
       .get<ApiResponse<Faceted<FoodItem>>>(`${this.url}/foods`, { params: toParams(query) })

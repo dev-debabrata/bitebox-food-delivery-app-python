@@ -972,13 +972,19 @@ def test_a_restaurant_sees_free_riders_within_the_pickup_distance(w: World) -> N
     w.new_rider(FARTHER, name="Farther Rider")
     w.new_rider(TOO_FAR, name="Far Rider")  # ~22 km: outside the 10 km default
 
+    # Riders' positions only while an order waits for one, not whenever a partner asks.
+    early = w.o.get(url)
+    assert early.status_code == 409
+    assert early.json()["error"]["code"] == "NO_ORDER_WAITING"
+
+    w.ready_order()  # offered to the nearest rider, who is now deciding (not free)
     data = w.o.get(url).json()["data"]
-    assert (data["radiusKm"], data["count"]) == (10, 2)
-    near, farther = data["riders"]  # nearest first
-    assert near["distanceMeters"] < farther["distanceMeters"] < 10_000
+    assert (data["radiusKm"], data["count"]) == (10, 1)
+    (farther,) = data["riders"]
+    assert 0 < farther["distanceMeters"] < 10_000
     # Other people's live positions: rounded (~100 m), no names or ids.
-    assert set(near) == {"latitude", "longitude", "distanceMeters"}
-    assert near["latitude"] == round(near["latitude"], 3)
+    assert set(farther) == {"latitude", "longitude", "distanceMeters"}
+    assert farther["latitude"] == round(farther["latitude"], 3)
 
 
 def test_a_restaurant_sees_the_riders_first_name_once_assigned(w: World) -> None:

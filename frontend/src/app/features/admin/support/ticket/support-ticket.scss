@@ -25,22 +25,8 @@
   }
 }
 
-.reply {
-  display: flex;
-  flex-direction: column;
-  gap: var(--bb-space-2);
-}
-
-.reply-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--bb-space-2);
-}
-
 .hint {
-  margin: 0;
+  margin: 0 0 var(--bb-space-2);
   font-size: 0.8rem;
 }
 
@@ -91,4 +77,9 @@
 .block {
   display: block;
   height: 320px;
+}
+
+np-toggle {
+  display: block;
+  margin-top: var(--bb-space-2);
 }

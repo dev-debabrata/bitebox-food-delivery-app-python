@@ -1,4 +1,10 @@
-import { ListHandle, listPage, page, settle, verifyHttp } from '../../../../shared/list/list-page.testing';
+import {
+  ListHandle,
+  listPage,
+  page,
+  settle,
+  verifyHttp,
+} from '../../../../shared/list/list-page.testing';
 import { RewardHistoryPage } from './reward-history';
 
 const claim = {

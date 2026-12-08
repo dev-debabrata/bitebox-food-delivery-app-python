@@ -26,7 +26,7 @@ from apps.accounts.tests.test_auth import register
 from apps.delivery.models import DeliveryPartner
 from apps.orders.tests.test_orders import NEAR, World
 from apps.realtime import consumers, tracking
-from apps.realtime.events import ADMINS, order_group, restaurant_group, user_group
+from apps.realtime.events import ADMINS, SUPPORT, order_group, restaurant_group, user_group
 from apps.realtime.tracking import LIMITS, RiderLimiter, initial_groups, join, parse_fix
 from apps.restaurants.models import Restaurant
 from config.asgi import application
@@ -89,8 +89,10 @@ def test_rooms_come_from_the_server_side_identity(w: World) -> None:
     assert initial_groups(customer) == [user_group(customer.pk)]
     admin = User.objects.get(email="support@bitebox.test")  # support admins have orders:view
     assert ADMINS in initial_groups(admin)
+    assert SUPPORT in initial_groups(admin)  # support:ticket events
     finance = User.objects.get(email="finance@bitebox.test")
     assert ADMINS not in initial_groups(finance)
+    assert SUPPORT not in initial_groups(finance)
 
 
 def test_delivers_order_events_only_to_the_people_involved(

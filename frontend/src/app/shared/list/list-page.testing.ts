@@ -4,7 +4,7 @@ import {
   TestRequest,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { Provider, Type } from '@angular/core';
+import { Provider, Type, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NEVER } from 'rxjs';
@@ -48,7 +48,7 @@ export async function listPage<T>(
       provideRouter([]),
       provideHttpClient(),
       provideHttpClientTesting(),
-      { provide: RealtimeService, useValue: { orderUpdates$: NEVER } },
+      { provide: RealtimeService, useValue: { connected: signal(false), orderUpdates$: NEVER } },
       ...(opts.providers ?? []),
     ],
   }).compileComponents();

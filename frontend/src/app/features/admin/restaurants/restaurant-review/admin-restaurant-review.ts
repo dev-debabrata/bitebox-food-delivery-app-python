@@ -1,6 +1,6 @@
-import { NpIconPipe } from '../../../shared/pipes/np-icon-name';
-import { AuthService } from '../../../core/auth/auth.service';
-import { DetailNav } from '../../../shared/components/detail-nav/detail-nav';
+import { NpIconPipe } from '../../../../shared/pipes/np-icon-name';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { DetailNav } from '../../../../shared/components/detail-nav/detail-nav';
 import { IconComponent } from 'nexprime';
 import {
   ChangeDetectionStrategy,
@@ -16,17 +16,21 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
-import { AdminCatalogService } from '../../../core/services/admin/admin-catalog.service';
-import { errorMessage } from '../../../shared/utils/api-error';
-import { EmptyState } from '../../../shared/components/empty-state/empty-state';
-import { AdminRestaurant, MenuStats, RestaurantStatus } from '../../../core/models/catalog.models';
-import { formatPaise } from '../../../shared/pipes/money.pipes';
-import { formatClockTime } from '../../../shared/pipes/clock-time.pipe';
-import { dateText } from '../../../shared/utils/dates';
-import { ImageFallback, UsableImagePipe } from '../../../shared/directives/broken-images';
-import { InfoRow, InfoRows } from '../../../shared/components/info-rows/info-rows';
-import { KycReview } from '../../../shared/components/kyc/kyc-review/kyc-review';
-import { openPhotoViewer } from '../../../shared/components/photo-viewer/photo-viewer';
+import { AdminCatalogService } from '../../../../core/services/admin/admin-catalog.service';
+import { errorMessage } from '../../../../shared/utils/api-error';
+import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+import {
+  AdminRestaurant,
+  MenuStats,
+  RestaurantStatus,
+} from '../../../../core/models/catalog.models';
+import { formatPaise } from '../../../../shared/pipes/money.pipes';
+import { formatClockTime } from '../../../../shared/pipes/clock-time.pipe';
+import { dateText } from '../../../../shared/utils/dates';
+import { ImageFallback, UsableImagePipe } from '../../../../shared/directives/broken-images';
+import { InfoRow, InfoRows } from '../../../../shared/components/info-rows/info-rows';
+import { KycReview } from '../../../../shared/components/kyc/kyc-review/kyc-review';
+import { openPhotoViewer } from '../../../../shared/components/photo-viewer/photo-viewer';
 import { MatDialog } from '@angular/material/dialog';
 import {
   RESTAURANT_ACTIONS as ACTIONS,
@@ -34,7 +38,7 @@ import {
   RESTAURANT_STATUS_LABEL,
   RESTAURANT_STATUS_TONE,
   StatusAction,
-} from '../restaurant-accounts/restaurant-status';
+} from '../../restaurant-accounts/restaurant-status';
 
 /** Photo tiles in the Photos card. */
 const PHOTO_TILES = 8;
@@ -75,7 +79,6 @@ export class AdminRestaurantReview {
 
   private readonly dates = dateText();
 
-  /** Everything on the page worked out once: quick facts, the sidebar lists and the photo tiles. */
   protected readonly view = computed(() => {
     const r = this.restaurant();
     if (!r) return null;
@@ -129,7 +132,6 @@ export class AdminRestaurantReview {
         },
       ],
       photos,
-      // The cover first; the last tile reads "+N" when there are more photos than tiles.
       tiles: photos.slice(0, PHOTO_TILES).map((src, i) => ({
         src,
         cover: i === 0 && !!r.imageUrl,

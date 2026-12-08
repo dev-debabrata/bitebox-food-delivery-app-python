@@ -1,10 +1,19 @@
-<bb-page-header class="inline-actions" title="Campaigns" subtitle="Festival and promotional rewards. Birthday and welcome rewards are in Settings.">
+<bb-page-header
+  class="inline-actions"
+  title="Campaigns"
+  subtitle="Festival and promotional rewards. Birthday and welcome rewards are in Settings."
+>
   @if (canManage) {
     <np-button severity="primary" icon="plus" label="New campaign" (clicked)="open()" />
   }
 </bb-page-header>
 
-<bb-list-toolbar [list]="campaigns" [sections]="filterSections" searchLabel="Search campaigns" placeholder="Search by name" />
+<bb-list-toolbar
+  [list]="campaigns"
+  [sections]="filterSections"
+  searchLabel="Search campaigns"
+  placeholder="Search by name"
+/>
 
 <bb-data-table [list]="list" [columns]="columns" [actions]="actions" label="Campaigns">
   <ng-template bbEmpty>

@@ -13,7 +13,10 @@ describe('LedgerPage', () => {
   afterEach(verifyHttp);
 
   it("shows the balances and sends the panel's filters as comma lists", async () => {
-    const { fixture, list, applyFilters, text } = await listPage(LedgerPage, '/admin/finance/ledger');
+    const { fixture, list, applyFilters, text } = await listPage(
+      LedgerPage,
+      '/admin/finance/ledger',
+    );
     list().flush(
       ledger([
         {
@@ -33,7 +36,10 @@ describe('LedgerPage', () => {
     expect(text()).toContain('Order BB-FICT-000001 delivered');
 
     const cmp = fixture.componentInstance as unknown as { entries: ListHandle };
-    const req = await applyFilters(cmp.entries, { account: ['restaurant_payable', 'payouts'], event: ['payout'] });
+    const req = await applyFilters(cmp.entries, {
+      account: ['restaurant_payable', 'payouts'],
+      event: ['payout'],
+    });
     expect(req.request.params.get('account')).toBe('restaurant_payable,payouts');
     expect(req.request.params.get('event')).toBe('payout');
     req.flush(ledger());

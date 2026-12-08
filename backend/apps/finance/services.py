@@ -407,6 +407,7 @@ def payout_json(p: Payout) -> dict[str, Any]:
         "period_to": p.period_to,
         "status": p.status,
         "reference": p.reference or None,
+        "has_receipt": bool(p.receipt_file),
         "note": p.note or None,
         "paid_at": p.paid_at,
         "created_at": p.created_at,
@@ -457,14 +458,20 @@ def create_payout(actor: User, type: str, payee_id: Any, note: str) -> dict[str,
     return payout_json(payout)
 
 
-def mark_payout_paid(actor: User, payout_id: Any, reference: str) -> dict[str, Any]:
+def mark_payout_paid(
+    actor: User, payout_id: Any, reference: str, receipt: tuple[str, str] | None = None
+) -> dict[str, Any]:
+    """Paid by bank or UPI transfer; `receipt` is its stored proof (file name, content type)."""
     from apps.notifications.services import notify
 
     now = timezone.now()
+    file_name, content_type = receipt or ("", "")
     with transaction.atomic():
         updated = Payout.objects.filter(pk=payout_id, status=PayoutStatus.PENDING).update(
             status=PayoutStatus.PAID,
             reference=reference,
+            receipt_file=file_name,
+            receipt_content_type=content_type,
             paid_by=actor,
             paid_at=now,
             updated_at=now,
@@ -653,11 +660,14 @@ def settlements_csv(start: datetime | None, end: datetime | None) -> str:
         qs = qs.filter(settled_at__lte=end)
     out = io.StringIO()
     writer = csv.writer(out)
+    # Local report time, day first ("30/11/26 10:53").
+    tz = ZoneInfo(settings.REPORT_TIMEZONE)
+    zone = timezone.now().astimezone(tz).strftime("%Z")
     writer.writerow(
         [
-            "Order", "Delivered at", "Restaurant", "Order total (₹)", "Tax (₹)", "Commission %",
-            "Restaurant share (₹)", "Refund deduction (₹)", "Rider pay (₹)", "BiteBox share (₹)",
-            "Restaurant payout", "Rider payout",
+            "Order", f"Delivered at ({zone})", "Restaurant", "Order total (₹)", "Tax (₹)",
+            "Commission %", "Restaurant share (₹)", "Refund deduction (₹)", "Rider pay (₹)",
+            "BiteBox share (₹)", "Restaurant payout", "Rider payout",
         ]
     )  # fmt: skip
     money = lambda p: f"{p / 100:.2f}"  # noqa: E731
@@ -666,7 +676,7 @@ def settlements_csv(start: datetime | None, end: datetime | None) -> str:
         writer.writerow(
             [
                 o.order_number,
-                s.settled_at.isoformat(),
+                s.settled_at.astimezone(tz).strftime("%d/%m/%y %H:%M"),
                 spreadsheet_safe(o.restaurant_snapshot.get("name", "")),  # partner-written
                 money(o.total_paise),
                 money(o.tax_paise),

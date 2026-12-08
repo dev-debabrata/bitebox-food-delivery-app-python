@@ -35,7 +35,7 @@ from common.pagination import Page, paginate
 from common.permissions import NO_ACCESS
 
 from .models import RevokedReason, Session, User, UserStatus
-from .otp import phone_forms
+from .otp import phone_forms, phone_owners
 from .serializers import STAFF_ROLE_MESSAGE, user_json
 from .services import check_new_account, end_sessions, send_email_verification, send_password_reset
 
@@ -292,7 +292,7 @@ def update_staff(actor: User, user_id: uuid.UUID, data: dict[str, Any]) -> tuple
     if user is None:
         raise ApiError.not_found("Admin not found")
     phone = data.get("phone")
-    if phone and phone != user.phone and User.objects.filter(phone=phone).exists():
+    if phone and phone != user.phone and phone_owners(phone).exclude(pk=user.pk).exists():
         raise ApiError.conflict("An account with this phone number already exists")
 
     before_role, before_permissions = user.role, _effective(user)

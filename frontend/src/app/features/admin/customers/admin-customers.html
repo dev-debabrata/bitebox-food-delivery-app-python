@@ -1,4 +1,7 @@
-<bb-page-header title="Customers" subtitle="Everyone who orders on BiteBox: their orders, spending and account status." />
+<bb-page-header
+  title="Customers"
+  subtitle="Everyone who orders on BiteBox: their orders, spending and account status."
+/>
 
 <bb-list-toolbar
   [list]="accounts"
@@ -19,11 +22,17 @@
 >
   <ng-template [bbCellOf]="list" bbCell="verified" let-c>
     <span class="checks">
-      <span [class.ok]="c.emailVerified" [title]="c.emailVerified ? 'Email verified' : 'Email not verified'">
+      <span
+        [class.ok]="c.emailVerified"
+        [title]="c.emailVerified ? 'Email verified' : 'Email not verified'"
+      >
         <np-icon name="mail" class="mat-icon" matButtonIcon />
       </span>
       @if (c.phone) {
-        <span [class.ok]="c.phoneVerified" [title]="c.phoneVerified ? 'Phone verified' : 'Phone not verified'">
+        <span
+          [class.ok]="c.phoneVerified"
+          [title]="c.phoneVerified ? 'Phone verified' : 'Phone not verified'"
+        >
           <np-icon name="smartphone" class="mat-icon" matButtonIcon />
         </span>
       }

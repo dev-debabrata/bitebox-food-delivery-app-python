@@ -5,10 +5,23 @@ import {
   RiderAccountRow,
 } from '../../../core/services/admin/admin-rider-accounts.service';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
-import { DataTable, TableAction, TableColumn } from '../../../shared/components/data-table/data-table';
+import {
+  DataTable,
+  TableAction,
+  TableColumn,
+} from '../../../shared/components/data-table/data-table';
 import { VEHICLE_LABEL } from '../../../core/models/checkout.models';
-import { RIDER_VERIFICATION_LABEL, RIDER_VERIFICATION_TONE } from '../../../core/models/order-management.models';
-import { accountStatusBadge, personColumn, ratingColumn, statusAction, viewEditActions } from '../account-list';
+import {
+  RIDER_VERIFICATION_LABEL,
+  RIDER_VERIFICATION_TONE,
+} from '../../../core/models/order-management.models';
+import {
+  accountStatusBadge,
+  personColumn,
+  ratingColumn,
+  statusAction,
+  viewEditActions,
+} from '../account-list';
 import {
   JOINED_SECTION,
   KYC_SECTION,
@@ -24,10 +37,6 @@ import { filterOptions, filteredList } from '../../../shared/list/filtered-list'
 import { kycStatusBadge } from '../restaurant-accounts/restaurant-status';
 import { availabilityOf } from './rider-status';
 
-/**
- * Account management → Delivery partner accounts: riders with their vehicle, zone, deliveries,
- * rating, verification, KYC, availability and account status. Filters run on the server.
- */
 @Component({
   selector: 'bb-admin-rider-accounts',
   imports: [PageHeader, ListToolbar, DataTable],
@@ -44,7 +53,12 @@ export class AdminRiderAccounts {
       kind: 'options',
       key: 'verification',
       label: 'Verification',
-      options: filterOptions(RIDER_VERIFICATION_LABEL, ['pending', 'approved', 'resubmission_requested', 'rejected']),
+      options: filterOptions(RIDER_VERIFICATION_LABEL, [
+        'pending',
+        'approved',
+        'resubmission_requested',
+        'rejected',
+      ]),
     },
     RIDER_AVAILABILITY_SECTION,
     KYC_SECTION,
@@ -53,7 +67,10 @@ export class AdminRiderAccounts {
     VEHICLE_SECTION,
     JOINED_SECTION,
   ];
-  protected readonly sortOptions = accountSorts({ deliveries: 'Most deliveries', rating: 'Highest rated' });
+  protected readonly sortOptions = accountSorts({
+    deliveries: 'Most deliveries',
+    rating: 'Highest rated',
+  });
 
   protected readonly accounts = filteredList((query) => this.api.list(query), {
     errorText: 'Could not load delivery partners.',
@@ -91,7 +108,9 @@ export class AdminRiderAccounts {
     },
   ];
   protected readonly actions: TableAction<RiderAccountRow>[] = [
-    ...viewEditActions<RiderAccountRow>('/admin/delivery-partner-accounts', () => this.auth.can('riders:edit')),
+    ...viewEditActions<RiderAccountRow>('/admin/delivery-partner-accounts', () =>
+      this.auth.can('riders:edit'),
+    ),
     statusAction<RiderAccountRow>('riders', this.list), // a rider no longer active also goes offline
   ];
 }

@@ -6,9 +6,16 @@
     </div>
   }
   @if (data(); as d) {
-    <p class="bb-muted">{{ d.customer.email }}{{ d.customer.referralCode ? ' · ' + d.customer.referralCode : '' }}</p>
+    <p class="bb-muted">
+      {{ d.customer.email }}{{ d.customer.referralCode ? ' · ' + d.customer.referralCode : '' }}
+    </p>
     @if (d.integrity.ok) {
-      <p class="check ok"><np-icon name="circle-check" class="mat-icon" matButtonIcon /> Balances match the ledger ({{ d.integrity.rows }} rows)</p>
+      <p class="check ok">
+        <np-icon name="circle-check" class="mat-icon" matButtonIcon /> Balances match the ledger ({{
+          d.integrity.rows
+        }}
+        rows)
+      </p>
     } @else {
       <div class="bb-alert error" role="alert">
         <np-icon name="circle-alert" class="mat-icon" matButtonIcon />
@@ -21,18 +28,38 @@
       <bb-stat-tile icon="trending-up" label="Earned" [value]="d.wallet.totalEarned" />
       <bb-stat-tile icon="shopping-bag" label="Redeemed" [value]="d.wallet.totalRedeemed" />
       <bb-stat-tile icon="clock" label="Expired" [value]="d.wallet.totalExpired" />
-      <bb-stat-tile icon="undo-2" label="Reversed" [value]="d.wallet.totalReversed" [hint]="d.wallet.uncollectedReversal ? d.wallet.uncollectedReversal + ' could not be collected' : ''" />
+      <bb-stat-tile
+        icon="undo-2"
+        label="Reversed"
+        [value]="d.wallet.totalReversed"
+        [hint]="
+          d.wallet.uncollectedReversal
+            ? d.wallet.uncollectedReversal + ' could not be collected'
+            : ''
+        "
+      />
     </section>
 
     <h3>Coin batches</h3>
     @if (!d.batches.length) {
       <p class="bb-muted">No unspent coins.</p>
     } @else {
-      <bb-data-table [rows]="d.batches" [columns]="batchColumns" [card]="false" label="Coin batches" />
+      <bb-data-table
+        [rows]="d.batches"
+        [columns]="batchColumns"
+        [card]="false"
+        label="Coin batches"
+      />
     }
 
     <h3>Recent activity</h3>
-    <bb-data-table [rows]="d.recent" [columns]="recentColumns" [card]="false" label="Recent activity" emptyText="No activity yet." />
+    <bb-data-table
+      [rows]="d.recent"
+      [columns]="recentColumns"
+      [card]="false"
+      label="Recent activity"
+      emptyText="No activity yet."
+    />
   } @else if (!error()) {
     <span class="bb-skeleton" style="height: 280px"></span>
   }

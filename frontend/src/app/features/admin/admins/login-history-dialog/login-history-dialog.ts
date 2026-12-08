@@ -24,7 +24,6 @@ const ENDED: Record<string, string> = {
   'role-change': 'Ended: role changed',
 };
 
-/** A staff admin's sign-ins (master prompt §3D, admin security: login history). */
 @Component({
   selector: 'bb-login-history-dialog',
   imports: [DatePipe, BbDialogTitle, ButtonComponent, IconComponent, PaginationComponent],
@@ -76,7 +75,6 @@ export class LoginHistoryDialog {
     return ENDED[entry.endedReason ?? ''] ?? 'Ended';
   }
 
-  /** "Chrome on Windows"-style summary of a user agent; the full string is in the title. */
   protected device(ua: string): string {
     if (!ua) return 'Unknown device';
     const browser = /Edg\//.test(ua)

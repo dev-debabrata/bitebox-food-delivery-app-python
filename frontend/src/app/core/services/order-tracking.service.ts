@@ -14,7 +14,6 @@ export interface OrderTrackingState {
   lastPoint: { latitude: number; longitude: number; accuracy: number | null; at: string } | null;
   ageSeconds: number | null;
   stale: boolean;
-  /** The delivery's recent path, oldest first, as [latitude, longitude]. */
   recentPath: [number, number][];
 }
 

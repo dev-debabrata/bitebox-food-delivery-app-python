@@ -49,8 +49,11 @@ def detect(data: bytes) -> str | None:
     return detect_image_type(data)
 
 
-def save(data: bytes) -> tuple[str, str]:
-    """(file name, content type). Type from the bytes; photos lose their metadata."""
+def save(data: bytes, folder: str = "kyc") -> tuple[str, str]:
+    """
+    (file name, content type). Type from the bytes; photos lose their metadata. `folder` is the
+    Cloudinary sub-folder (KYC documents, payout receipts); every file stays private either way.
+    """
     if len(data) > settings.MAX_DOCUMENT_BYTES:
         raise ApiError(413, "Documents must be 5 MB or smaller", code="LIMIT_FILE_SIZE")
     kind = detect(data)
@@ -65,9 +68,9 @@ def save(data: bytes) -> tuple[str, str]:
             ) from None
     name = f"{uuid.uuid4()}.{kind}"
     if cloudinary_enabled():
-        public_id = f"{settings.CLOUDINARY_FOLDER}/kyc/{name}"
+        public_id = f"{settings.CLOUDINARY_FOLDER}/{folder}/{name}"
         if len(CLOUD + public_id) > MAX_NAME:  # a long folder name: keep within the column
-            public_id = f"kyc/{name}"
+            public_id = f"{folder}/{name}"
         _cloudinary().uploader.upload(
             data, public_id=public_id, resource_type="raw", type="authenticated", overwrite=False
         )

@@ -41,7 +41,6 @@ export class FinanceDashboardPage {
     { label: 'Collected', values: this.daily().map((d) => d.revenuePaise) },
   ]);
 
-  /** Where delivered orders' money went: restaurants, riders and BiteBox. */
   protected readonly split = computed(() => {
     const t = this.report.data()?.totals;
     if (!t) return [];

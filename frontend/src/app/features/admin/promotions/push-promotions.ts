@@ -13,14 +13,9 @@ import { requiredText } from '../../../shared/validators/form-rules';
 import { NP_FORM_FIELDS } from '../../../shared/forms/np-form-fields';
 import { BbDialog } from '../../../shared/dialog/bb-dialog';
 
-/** A page on this site, e.g. /restaurants (matches the API rule). */
 const SITE_PATH = /^$|^\/(?!\/)\S{0,199}$/;
 const EMPTY = { title: '', body: '', link: '/restaurants' };
 
-/**
- * Push an offer to every customer who turned on "Offers and promotions". Sent only to people
- * who opted in, recorded in the audit log, and rate limited by the API.
- */
 @Component({
   selector: 'bb-push-promotions',
   imports: [FormRoot, NP_FORM_FIELDS, MatButtonModule, IconComponent, PageHeader],
@@ -49,7 +44,11 @@ export class PushPromotionsPage {
 
   private async send(): Promise<TreeValidationResult> {
     const v = this.model();
-    const input = { title: v.title.trim(), body: v.body.trim(), ...(v.link.trim() && { link: v.link.trim() }) };
+    const input = {
+      title: v.title.trim(),
+      body: v.body.trim(),
+      ...(v.link.trim() && { link: v.link.trim() }),
+    };
     const ok = await firstValueFrom(
       confirmed(this.dialog, {
         title: 'Send this promotion?',
@@ -65,7 +64,9 @@ export class PushPromotionsPage {
       const { recipients } = await firstValueFrom(this.api.sendPromotion(input));
       this.lastResult.set(recipients);
       this.notify.success(
-        recipients ? `Sending to ${recipients} customer${recipients === 1 ? '' : 's'}.` : 'Nobody has opted in yet.',
+        recipients
+          ? `Sending to ${recipients} customer${recipients === 1 ? '' : 's'}.`
+          : 'Nobody has opted in yet.',
       );
       this.model.set(EMPTY);
       this.form().reset();

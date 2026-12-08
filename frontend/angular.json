@@ -97,6 +97,11 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "prebundle": {
+              "exclude": ["libphonenumber-js"]
+            }
+          },
           "configurations": {
             "production": {
               "buildTarget": "frontend:build:production"

@@ -19,7 +19,6 @@ export interface PaymentInfo {
   paidAt: string | null;
   refundedAt: string | null;
   failureReason: string | null;
-  /** Django API only: refunded so far (or under way), and the refunds themselves. */
   refundedPaise?: number;
   refunds?: RefundInfo[];
 }
@@ -53,7 +52,6 @@ const SETTLED = new Set<string>([
   'manual_done',
 ]);
 
-/** The `.bb-badge` tone class for a payment or refund status. */
 export const paymentTone = (status: PaymentStatus | RefundStatus): string =>
   SETTLED.has(status)
     ? 'tone-good'
@@ -63,10 +61,6 @@ export const paymentTone = (status: PaymentStatus | RefundStatus): string =>
         ? ''
         : 'tone-warn';
 
-/**
- * A card the payment gateway saved for the customer (`GET /payments/cards`). Never the card
- * number: only what is needed to recognise it.
- */
 export interface SavedCard {
   id: string;
   network: string | null;
@@ -80,7 +74,6 @@ export interface SavedCard {
 
 export interface SavedCards {
   cards: SavedCard[];
-  /** False when online payment is off (cards can't be saved then). */
   canSave: boolean;
   simulated: boolean;
 }
@@ -93,11 +86,8 @@ export interface CheckoutSession {
   amountPaise: number;
   currency: string;
   orderNumber: string;
-  /** The channel the customer chose (its payment offer is priced in); null: any method. */
   channel?: PaymentChannel | null;
-  /** Razorpay: the customer's id there, so checkout offers "save card" and their saved cards. */
   customerId?: string | null;
-  /** The simulated gateway: the customer's saved test cards. */
   savedCards?: SavedCard[];
 }
 
@@ -165,7 +155,6 @@ export interface AdminPayment extends PaymentInfo {
   order: { id: string; orderNumber: string; status: OrderStatus } | null;
   customer: { id: string; name: string; email: string } | null;
   refundNeeded: boolean;
-  /** Django API only: what can still be refunded (absent on the Node API). */
   refundablePaise?: number;
 }
 
@@ -201,10 +190,39 @@ const ICONS: [prefix: string, icon: string][] = [
   ['order.assigned', 'two_wheeler'],
   ['order.picked_up', 'local_shipping'],
   ['order.', 'receipt_long'],
+  ['payment.refund', 'replay'],
   ['payment.', 'payments'],
+  ['refund.', 'replay'],
+  ['payout.', 'account_balance'],
+  ['support.', 'message-circle'],
+  ['review.', 'star'],
+  ['kyc.', 'verified_user'],
+  ['coins.', 'savings'],
+  ['promo.', 'local_offer'],
+  ['rider.', 'two_wheeler'],
   ['restaurant.', 'storefront'],
   ['user.', 'person_add'],
 ];
 
 export const notificationIcon = (type: string): string =>
   ICONS.find(([prefix]) => type.startsWith(prefix))?.[1] ?? 'notifications';
+
+/** What a notification is about (the part of its type before the dot): a tag and its colour. */
+const KINDS = new Map<string, [label: string, tone: string]>([
+  ['order', ['Order', 'info']],
+  ['payment', ['Payment', 'success']],
+  ['refund', ['Refund', 'success']],
+  ['payout', ['Payout', 'success']],
+  ['support', ['Support', 'teal']],
+  ['review', ['Review', 'warning']],
+  ['coins', ['Rewards', 'warning']],
+  ['promo', ['Offer', 'warning']],
+  ['kyc', ['Verification', 'plum']],
+  ['rider', ['Rider', 'plum']],
+  ['restaurant', ['Restaurant', 'plum']],
+]);
+
+export const notificationKind = (type: string): { label: string; tone: string } => {
+  const [label, tone] = KINDS.get(type.split('.')[0]) ?? ['Account', 'plum'];
+  return { label, tone };
+};

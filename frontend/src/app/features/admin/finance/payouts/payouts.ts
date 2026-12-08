@@ -12,10 +12,11 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { IconComponent } from 'nexprime';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { FinanceService } from '../../../../core/services/admin/finance.service';
 import { errorMessage, resourceError } from '../../../../shared/utils/api-error';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { markPayoutPaid } from './payout-paid-dialog/payout-paid-dialog';
 import { confirmed } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
@@ -76,7 +77,6 @@ export class PayoutsPage implements OnInit {
   private readonly notify = inject(NotificationService);
   private readonly dates = dateText();
 
-  /** Route parameter: restaurant or rider. */
   readonly type = input<PayoutType>('restaurant');
   protected readonly copy = computed(() => COPY[this.type()] ?? COPY.restaurant);
   private readonly busy = signal<string | null>(null);
@@ -86,18 +86,15 @@ export class PayoutsPage implements OnInit {
     stream: ({ params }) => this.api.due(params),
   });
   protected readonly dueError = resourceError(this.due, 'Could not load what is owed.');
-  /** The payees owed now ([] while loading). */
   protected readonly owed = computed(() => (this.due.hasValue() ? this.due.value() : []));
   protected readonly dueTotal = computed(() => this.owed().reduce((n, r) => n + r.amountPaise, 0));
 
-  /** Owed now (with the number of payees waiting) and Payout history; a new page starts on Owed now. */
   protected readonly tabs = computed(() => [
     { id: 'due', label: 'Owed now', content: '', badge: this.owed().length || undefined },
     { id: 'history', label: 'Payout history', content: '' },
   ]);
   protected readonly tab = linkedSignal({ source: this.type, computation: () => 'due' });
 
-  /** The payee section follows the page: restaurants, or riders (user ids), from the API's counts. */
   protected readonly filterSections = computed(() => [
     optionsSection('status', 'Status', PAYOUT_STATUS_LABEL),
     this.type() === 'rider'
@@ -163,6 +160,13 @@ export class PayoutsPage implements OnInit {
       disabled: this.saving,
     },
     {
+      icon: 'receipt',
+      label: 'Receipt',
+      text: true,
+      run: (p) => this.receipt(p),
+      show: (p) => !!p.hasReceipt,
+    },
+    {
       icon: 'file-down',
       label: 'Statement',
       text: true,
@@ -172,7 +176,6 @@ export class PayoutsPage implements OnInit {
   ];
 
   constructor() {
-    // Restaurants and riders don't mix: a switch between the two pages starts with no filters.
     effect(() => {
       this.type();
       untracked(() => this.payouts.clear());
@@ -193,16 +196,13 @@ export class PayoutsPage implements OnInit {
     );
   }
 
+  /** The dialog saves it (reference and an optional receipt); then the lists refresh. */
   private markPaid(p: Payout): void {
-    confirmed(this.dialog, {
-      title: `Mark ${formatPaise(p.amountPaise)} to ${p.payeeName} as paid?`,
-      message: 'Enter the bank or UPI transfer reference so the payment can be traced.',
-      confirmLabel: 'Mark as paid',
-      reasonLabel: 'Transfer reference',
-      reasonMax: 120,
-    }).subscribe((reference) =>
-      this.run(p.id, this.api.markPaid(p.id, String(reference)), 'Payout marked as paid'),
-    );
+    markPayoutPaid(this.dialog, p).subscribe(() => this.run(p.id, of(p), 'Payout marked as paid'));
+  }
+
+  private receipt(p: Payout): void {
+    this.api.receipt(p.id).catch((err: Error) => this.notify.error(err.message));
   }
 
   private statement(p: Payout): void {

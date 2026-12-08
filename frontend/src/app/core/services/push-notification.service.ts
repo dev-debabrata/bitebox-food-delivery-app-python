@@ -23,11 +23,8 @@ export type PushPreferences = Record<PushCategory, boolean>;
 
 export interface PushSettings {
   preferences: PushPreferences;
-  /** The switches that apply to this account (promotions are for customers only). */
   categories: PushCategory[];
-  /** Browsers subscribed for this account. */
   devices: number;
-  /** Push is configured on the server. */
   enabled: boolean;
 }
 
@@ -40,18 +37,9 @@ export type PushBlocker =
 
 /** Which account turned push on in this browser (so it resumes after signing back in). */
 const OPT_IN_KEY = 'bb.push.optIn';
-/** "<user> <endpoint> <time>" of the last registration, so sign-ins re-register at most daily. */
 const SYNCED_KEY = 'bb.push.synced';
 const RESYNC_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Browser push notifications through the Angular service worker (SwPush). The permission
- * prompt is only ever shown from `enable()`, which must run from a click. The VAPID public key
- * comes from the API; the private key never reaches the browser.
- *
- * On sign-out the browser unsubscribes, so a shared device never receives the previous
- * person's notifications (the server forgets the endpoint on its next send).
- */
 @Injectable({ providedIn: 'root' })
 export class PushNotificationService {
   private readonly http = inject(HttpClient);
@@ -61,7 +49,6 @@ export class PushNotificationService {
   private readonly url = `${environment.baseUrl}/push`;
   private config?: Promise<{ enabled: boolean; publicKey: string | null }>;
 
-  /** The Push API and the service worker are available in this browser. */
   readonly supported =
     this.browser &&
     this.swPush.isEnabled &&
@@ -71,9 +58,7 @@ export class PushNotificationService {
   readonly permission = signal<NotificationPermission>(
     this.browser && typeof Notification !== 'undefined' ? Notification.permission : 'default',
   );
-  /** Never emits while the service worker is disabled (server, development builds). */
   private readonly subscription = toSignal(this.swPush.subscription, { initialValue: null });
-  /** This browser is subscribed. */
   readonly subscribed = computed(() => !!this.subscription() && this.permission() === 'granted');
   readonly busy = signal(false);
 
@@ -99,12 +84,10 @@ export class PushNotificationService {
     });
   }
 
-  /** Push is configured on the server (cached; the key never changes while the app runs). */
   async available(): Promise<boolean> {
     return (await this.publicConfig()).enabled;
   }
 
-  /** Asks for permission (click only), subscribes this browser and registers it with the API. */
   async enable(): Promise<void> {
     if (!this.supported) throw new Error('Push notifications are not supported in this browser.');
     this.busy.set(true);
@@ -118,12 +101,10 @@ export class PushNotificationService {
     }
   }
 
-  /** Stops pushes to this browser (the API row and the browser subscription). */
   async disable(): Promise<void> {
     this.busy.set(true);
     try {
       const sub = this.subscription();
-      // Best-effort: the browser unsubscribe below stops delivery anyway.
       if (sub)
         await firstValueFrom(
           this.http.delete(`${this.url}/subscriptions`, { body: { endpoint: sub.endpoint } }),
@@ -159,7 +140,6 @@ export class PushNotificationService {
     return this.config;
   }
 
-  /** Subscribes this browser (prompting if needed) and registers it. False when push is off. */
   private async subscribeAndRegister(): Promise<boolean> {
     const { enabled, publicKey } = await this.publicConfig();
     if (!enabled || !publicKey) return false;
@@ -172,11 +152,6 @@ export class PushNotificationService {
     storageSet(SYNCED_KEY, `${this.auth.user()?.id} ${sub.endpoint} ${Date.now()}`);
   }
 
-  /**
-   * After sign-in: keeps the server's record of this browser pointing at the signed-in
-   * account (at most once a day). Re-subscribes silently only if this same account had turned
-   * push on here and permission is still granted (no prompt is shown).
-   */
   private async resume(userId: string): Promise<void> {
     this.permission.set(Notification.permission);
     if (Notification.permission !== 'granted') return;
@@ -186,7 +161,7 @@ export class PushNotificationService {
       if (!existing) {
         if (mine) await this.subscribeAndRegister();
       } else if (!mine) {
-        await this.swPush.unsubscribe(); // someone else's subscription on a shared browser
+        await this.swPush.unsubscribe();
       } else {
         const [user, endpoint, at] = (storageGet(SYNCED_KEY) ?? '').split(' ');
         if (

@@ -14,6 +14,13 @@ export interface OrderEvent {
   updatedAt: string;
 }
 
+/** `support:ticket`: a support ticket changed (new message or status); re-read it over REST. */
+export interface TicketEvent {
+  id: string;
+  status: string;
+  updatedAt: string;
+}
+
 export interface RiderLocation {
   orderId: string;
   latitude: number;
@@ -48,11 +55,13 @@ export class RealtimeService {
   private readonly transport$ = new BehaviorSubject<RealtimeTransport | null>(null);
   private readonly orders = new Subject<OrderEvent>();
   private readonly inbox = new Subject<AppNotification>();
+  private readonly tickets = new Subject<TicketEvent>();
   private retries = 0;
 
   readonly connected = signal(false);
   readonly orderUpdates$: Observable<OrderEvent> = this.orders.asObservable();
   readonly notifications$: Observable<AppNotification> = this.inbox.asObservable();
+  readonly ticketUpdates$: Observable<TicketEvent> = this.tickets.asObservable();
 
   constructor() {
     if (!this.browser) return;
@@ -80,6 +89,7 @@ export class RealtimeService {
     });
     transport.on('order:updated', (event: OrderEvent) => this.orders.next(event));
     transport.on('notification:new', (n: AppNotification) => this.inbox.next(n));
+    transport.on('support:ticket', (t: TicketEvent) => this.tickets.next(t));
     transport.on('disconnect', () => this.connected.set(false));
     transport.on('unauthorized', () => {
       this.connected.set(false);
@@ -90,8 +100,6 @@ export class RealtimeService {
   private reconnectWithFreshToken(): void {
     const transport = this.transport$.value;
     if (!transport) return;
-    // Out of retries: drop the dead socket, so the next session change (sign-in or a token
-    // refresh made by any API call) starts a fresh one instead of finding this one in place.
     if (this.retries >= 5) return this.disconnect();
     const delay = Math.min(30_000, 1000 * 2 ** this.retries++);
     setTimeout(() => {

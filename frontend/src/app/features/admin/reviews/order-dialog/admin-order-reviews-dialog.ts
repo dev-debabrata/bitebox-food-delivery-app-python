@@ -39,10 +39,6 @@ const card = (r: AdminReviewDetail): ReviewCardData => ({
     : null,
 });
 
-/**
- * Every review of one order for moderators: the restaurant's, each dish's and the delivery rating,
- * with their reports and the hide / remove / restore / dismiss actions (always with a reason).
- */
 @Component({
   selector: 'bb-admin-order-reviews-dialog',
   imports: [MatDialogModule, MatButtonModule, IconComponent, ReviewCard],

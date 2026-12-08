@@ -1,19 +1,12 @@
 import type { CardOffer } from './checkout.models';
 import { RatingSummary } from './review.models';
-/** `resubmission_requested`: BiteBox asked for documents or details again. */
 export type RestaurantStatus =
-  | 'pending'
-  | 'approved'
-  | 'rejected'
-  | 'suspended'
-  | 'resubmission_requested';
+  'pending' | 'approved' | 'rejected' | 'suspended' | 'resubmission_requested';
 
 export const WEEK_DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 export type WeekDay = (typeof WEEK_DAYS)[number];
-/** Opening slots per day (HH:mm); an empty list is closed. */
 export type WeeklyHours = Record<WeekDay, { open: string; close: string }[]>;
 
-/** Legal and tax details (owner and admin views; the FSSAI number is public). */
 export interface RestaurantLegal {
   ownerName?: string;
   gstRegistered?: boolean;
@@ -33,7 +26,6 @@ export interface Address {
 
 export interface GeoPoint {
   type: 'Point';
-  /** [longitude, latitude] */
   coordinates: [number, number];
 }
 
@@ -54,7 +46,6 @@ export interface Restaurant extends RestaurantLegal {
   avgPrepTimeMinutes: number;
   openingTime: string;
   closingTime: string;
-  /** Per-day hours; when absent the daily opening and closing times apply. */
   weeklyHours?: WeeklyHours | null;
   photos?: string[];
   isAcceptingOrders: boolean;
@@ -63,15 +54,12 @@ export interface Restaurant extends RestaurantLegal {
   statusReason?: string;
   reviewedAt?: string;
   rating: RatingSummary;
-  /** Straight-line distance, present only for nearby searches. */
   distanceMeters?: number;
-  /** Lists only: the restaurant's best live offer, for the card's badge. */
   offer?: CardOffer | null;
   createdAt: string;
   updatedAt: string;
 }
 
-/** Restaurant as seen by admins (owner populated). */
 export interface AdminRestaurant extends Restaurant {
   owner: {
     id?: string;
@@ -102,7 +90,6 @@ export interface RestaurantInput {
   weeklyHours?: WeeklyHours | null;
 }
 
-/** PATCH /my/restaurant: any of the details, plus the legal ones. */
 export type RestaurantUpdate = Partial<RestaurantInput> & RestaurantLegal;
 
 export interface MenuStats {
@@ -140,7 +127,6 @@ export interface FoodItem {
   imageUrl?: string;
   prepTimeMinutes?: number;
   tags?: string[];
-  /** Published dish reviews (missing on records saved before ratings existed). */
   rating?: RatingSummary;
   createdAt: string;
   updatedAt: string;
@@ -157,7 +143,6 @@ export interface FoodItemInput {
   prepTimeMinutes?: number | null;
 }
 
-/** Restaurant summary embedded in dish search results. */
 export interface DishRestaurantSummary {
   id: string;
   name: string;
@@ -172,7 +157,6 @@ export interface DishRestaurantSummary {
 
 export interface DishSearchResult extends Omit<FoodItem, 'restaurant' | 'category'> {
   restaurant: DishRestaurantSummary;
-  /** null if the dish's category has since been removed. */
   category: FoodItem['category'] | null;
 }
 
@@ -193,16 +177,13 @@ export interface RestaurantQuery {
   lng?: number;
   radiusKm?: number;
   minRating?: number;
-  /** Cost for two, in paise. */
   costMin?: number;
   costMax?: number;
   openNow?: boolean;
-  /** Only restaurants with a live offer of their own. */
   offers?: boolean;
   page?: number;
   limit?: number;
 }
 
-/** Category id → menu item category id helper (API populates `_id` or `id`). */
 export const categoryIdOf = (item: Pick<FoodItem, 'category'>): string =>
   item.category.id ?? item.category._id ?? '';

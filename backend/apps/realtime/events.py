@@ -19,6 +19,7 @@ from django.utils import timezone
 logger = logging.getLogger("bitebox.realtime")
 
 ADMINS = "admins"
+SUPPORT = "support"  # staff who answer support tickets
 
 
 def user_group(user_id: Any) -> str:
@@ -73,6 +74,20 @@ def emit_order_updated(order: Any, also_notify: Iterable[Any] = ()) -> None:
         # Tracking sockets leave the order's room: there is nothing left to track.
         group = order_group(order.pk)
         transaction.on_commit(lambda: _send([group], {"type": "order.closed", "group": group}))
+
+
+def emit_ticket_updated(ticket: Any, *, requester: bool = True) -> None:
+    """
+    `support:ticket` to support staff and (unless only staff can see the change, as with an
+    internal note) the person who raised it, so an open conversation re-reads at once.
+    """
+    groups = [SUPPORT] + ([user_group(ticket.raised_by_id)] if requester else [])
+    payload = {
+        "id": str(ticket.pk),
+        "status": ticket.status,
+        "updatedAt": iso(ticket.last_activity_at or timezone.now()),
+    }
+    send_after_commit(groups, "support:ticket", payload)
 
 
 def emit_notifications(rows: list[Any]) -> None:

@@ -84,10 +84,6 @@ export class DeliveryLocationService {
   private readonly api = `${environment.baseUrl}/geo`;
 
   readonly location = signal<DeliveryLocation | null>(null);
-  /**
-   * True once the saved location has been read (always on the server, which has none). Screens
-   * that load by location wait for it, so they don't fetch once without it and again with it.
-   */
   readonly ready = signal(!this.isBrowser);
 
   constructor() {

@@ -45,6 +45,11 @@ export class PartnerFinanceService {
   /** status (pending, paid, cancelled), createdFrom/createdTo and search; `facets: 1` adds counts. */
   payouts = (scope: EarningsScope, query: ListQuery) => this.list<Payout>(scope, 'payouts', query);
 
+  /** The bank or UPI transfer receipt BiteBox attached to a payout (opens in a new tab). */
+  receipt(scope: EarningsScope, id: string): Promise<void> {
+    return this.files.open(`${this.base(scope)}/payouts/${encodeURIComponent(id)}/receipt`);
+  }
+
   statement(scope: EarningsScope, id: string): Promise<void> {
     return this.files.save(
       `${this.base(scope)}/payouts/${encodeURIComponent(id)}/statement`,

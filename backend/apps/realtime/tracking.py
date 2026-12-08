@@ -23,7 +23,7 @@ from apps.rbac.roles import Permission, Role, has_permission
 from apps.restaurants.models import Restaurant
 from common.geo import GeoPoint, haversine_m
 
-from .events import ADMINS, iso, order_group, restaurant_group, user_group
+from .events import ADMINS, SUPPORT, iso, order_group, restaurant_group, user_group
 
 LIMITS = {
     "max_accuracy_m": 1000,  # fixes less precise than this are dropped
@@ -39,6 +39,8 @@ def initial_groups(user: User) -> list[str]:
     groups = [user_group(user.pk)]
     if has_permission(user, Permission.ORDERS_VIEW):
         groups.append(ADMINS)
+    if has_permission(user, Permission.SUPPORT_MANAGE):
+        groups.append(SUPPORT)
     if user.role == Role.RESTAURANT:
         restaurant_id = Restaurant.objects.filter(owner=user).values_list("pk", flat=True).first()
         if restaurant_id:

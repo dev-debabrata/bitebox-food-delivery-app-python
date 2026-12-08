@@ -20,10 +20,6 @@ import { RefundRow } from '../../../../core/models/admin-roles.models';
 import { dateText } from '../../../../shared/utils/dates';
 import { RouterLink } from '@angular/router';
 
-/**
- * Refund management. Refunds happen automatically when a paid online order is cancelled; this
- * page shows them, and the ones where the automatic refund failed so finance can retry.
- */
 @Component({
   selector: 'bb-refunds',
   imports: [RouterLink, DataTable, BbCell, BbEmpty, ListToolbar, ListEmpty, PageHeader],
@@ -49,6 +45,7 @@ export class RefundsPage {
   protected readonly refunds = filteredList((query) => this.api.refunds(query), {
     errorText: 'Could not load refunds.',
     pollMs: 60_000,
+    pollWhenLive: true, // not announced by order events
     when: () => false,
   });
   protected readonly list = this.refunds.list;

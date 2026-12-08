@@ -5,9 +5,15 @@
   </p>
   <ul class="options">
     @for (o of data.options; track o.value) {
-      @let offer = data.offers.get(o.value);
+      @let offer = available(o) ? data.offers.get(o.value) : undefined;
       <li>
-        <button type="button" class="option" (click)="ref.close(o.value)">
+        <button
+          type="button"
+          class="option"
+          [disabled]="!available(o)"
+          [attr.aria-label]="available(o) ? null : o.label + ', unavailable right now'"
+          (click)="ref.close(o.value)"
+        >
           <img [src]="o.image" alt="" width="48" height="48" />
           <span class="text">
             <strong>{{ o.label }}</strong>
@@ -31,7 +37,11 @@
               }
             </span>
           }
-          <np-icon name="chevron-right" class="mat-icon chevron" aria-hidden="true" />
+          @if (available(o)) {
+            <np-icon name="chevron-right" class="mat-icon chevron" aria-hidden="true" />
+          } @else {
+            <span class="unavailable">Unavailable right now</span>
+          }
         </button>
       </li>
     }

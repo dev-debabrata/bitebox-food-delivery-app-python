@@ -159,7 +159,7 @@
       </section>
 
       <!-- Documents: their reviewers only (restaurants:kyc, or the older restaurants:manage) -->
-      @if (v.ownerId && (auth.can('restaurants:kyc', 'restaurants:manage'))) {
+      @if (v.ownerId && auth.can('restaurants:kyc', 'restaurants:manage')) {
         <bb-kyc-review [partnerId]="v.ownerId" />
       }
     </div>

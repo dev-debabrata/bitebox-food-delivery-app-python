@@ -1,7 +1,6 @@
 import { AuditEntry } from '../../../core/models/admin-roles.models';
 import { formatPaise } from '../../../shared/pipes/money.pipes';
 
-/** Only the names the generic rule gets wrong ("fssaiNumber" → "FSSAI number", not "Fssai number"). */
 const FIELD_LABELS: Record<string, string> = {
   minOrderPaise: 'Minimum order',
   avgPrepTimeMinutes: 'Prep time (min)',
@@ -16,7 +15,6 @@ const FIELD_LABELS: Record<string, string> = {
   basisPoints: 'Commission',
 };
 
-/** Only the record types the generic rule gets wrong ("kyc_document" → "KYC document"). */
 const RESOURCE_TYPES: Record<string, string> = {
   user: 'Account',
   food: 'Menu item',
@@ -27,7 +25,6 @@ const RESOURCE_TYPES: Record<string, string> = {
   notification_delivery: 'Notification',
 };
 
-/** "costForTwoPaise" → "Cost for two", "isPureVeg" → "Pure veg", "dispatch_settings" → "Dispatch settings". */
 const humanize = (name: string): string => {
   const words = name
     .replace(/Paise$/, '')
@@ -44,7 +41,6 @@ export const resourceTypeLabel = (type: string): string => RESOURCE_TYPES[type] 
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?$/;
 
-/** One value for people: money in ₹, Yes/No, dates, "orders:view" → "Orders · view". */
 export function formatValue(field: string, v: unknown): string {
   if (v == null || v === '' || (Array.isArray(v) && !v.length)) return '—';
   if (field.endsWith('Paise') && typeof v === 'number') return formatPaise(v);
@@ -68,7 +64,6 @@ export function formatValue(field: string, v: unknown): string {
   return text;
 }
 
-/** One change, ready to show: old → new, or for lists what was added and removed. */
 export interface ChangeItem {
   label: string;
   from?: string;
@@ -82,7 +77,6 @@ export function changeItems(e: Pick<AuditEntry, 'changes'>): ChangeItem[] {
     const label = fieldLabel(field);
     if (!c || typeof c !== 'object' || !('from' in c)) return { label, to: formatValue(field, c) };
     const { from, to } = c as { from: unknown; to: unknown };
-    // Lists (e.g. permissions): what was added and removed reads better than two long lists.
     if (Array.isArray(from) || Array.isArray(to)) {
       const before = (Array.isArray(from) ? from : []).map(String);
       const after = (Array.isArray(to) ? to : []).map(String);
@@ -96,7 +90,6 @@ export function changeItems(e: Pick<AuditEntry, 'changes'>): ChangeItem[] {
   });
 }
 
-/** The same as one line each ("Cost for two: ₹300 → ₹1,200", "Permissions: + Orders · view"). */
 export const changeLines = (e: Pick<AuditEntry, 'changes'>): string[] =>
   changeItems(e).map((c) => {
     if (c.added || c.removed) {

@@ -6,13 +6,10 @@ import { NavItem, PanelShell } from '../panel-shell/panel-shell';
   selector: 'bb-delivery-layout',
   imports: [PanelShell],
   templateUrl: './delivery-layout.html',
-  // One rider state (live refresh, GPS, the request popup) for every delivery page.
   providers: [RiderSession],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeliveryLayout {
-  // Started here, not by the first page that reads it, so a new request pops up on every rider
-  // page (History, Earnings...), not only on the ones that use the rider state.
   private readonly session = inject(RiderSession);
 
   protected readonly nav: NavItem[] = [

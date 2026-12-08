@@ -11,7 +11,6 @@ import {
 import { VEHICLE_LABEL } from '../../../../core/models/checkout.models';
 import { AdminOrder } from '../../../../core/models/order-management.models';
 
-/** Choose an online, free rider for a waiting order (manual assignment); closes with the id. */
 @Component({
   selector: 'bb-assign-rider-dialog',
   imports: [BbDialogTitle, ButtonComponent, IconComponent, SelectComponent],
@@ -27,7 +26,6 @@ export class AssignRiderDialog {
   protected readonly riders = rxResource({
     stream: () => this.api.riders({ online: true, limit: 100 }),
   });
-  /** Online riders who are not carrying an order and are not suspended. */
   protected readonly options = computed<SelectOption[]>(() =>
     (this.riders.value()?.items ?? [])
       .filter((r) => !r.activeOrder && r.status === 'active')

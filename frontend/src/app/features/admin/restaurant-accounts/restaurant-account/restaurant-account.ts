@@ -39,11 +39,6 @@ import {
   kycBadge,
 } from '../restaurant-status';
 
-/**
- * One restaurant account: the restaurant, its owner, KYC, menu, offers, orders, payouts,
- * reviews, complaints, activity and admin log. Approval actions need restaurants:approve;
- * suspending, reinstating and closing for orders need restaurants:status.
- */
 @Component({
   selector: 'bb-restaurant-account',
   imports: [
@@ -95,7 +90,6 @@ export class RestaurantAccount {
   protected readonly busy = signal(false);
   private readonly day = dateText().day;
 
-  /** The Restaurant info tab (quick facts, map link, legal rows) and the restaurant's own contact. */
   protected readonly info = computed(() => {
     const r = this.data()?.restaurant;
     if (!r) return null;
@@ -146,7 +140,6 @@ export class RestaurantAccount {
     (this.data()?.kyc.missing ?? []).map(kindLabel).join(', '),
   );
 
-  /** Approve / reject / ask for documents / suspend / reinstate, as this admin may. */
   protected readonly actions = computed(() => {
     const status = this.data()?.restaurant.status;
     if (!status) return [];
@@ -199,7 +192,6 @@ export class RestaurantAccount {
     );
   }
 
-  /** Temporarily close the restaurant for new orders (with a reason), or reopen it. */
   protected toggleOrders(): void {
     const r = this.data()!.restaurant;
     const closing = r.isAcceptingOrders;

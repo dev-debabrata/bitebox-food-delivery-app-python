@@ -8,7 +8,6 @@ import { NavItem, PanelShell } from '../panel-shell/panel-shell';
 const PROFILE: NavItem[] = [{ label: 'Profile', icon: 'manage_accounts', link: '/admin/profile' }];
 
 const NAV: Record<AdminRole, NavItem[]> = {
-  // The super admin monitors each team's area through its own expandable tree.
   admin: [
     { label: 'Dashboard', icon: 'space_dashboard', link: '/admin', exact: true },
     {
@@ -180,7 +179,6 @@ export class AdminLayout {
   private readonly auth = inject(AuthService);
   private readonly role = computed(() => (this.auth.role() ?? 'admin') as AdminRole);
   private readonly reviews = inject(AdminReviewCounts).watch();
-  /** Sidebar counts of what waits for review, by page link. */
   private readonly badges: Record<string, Signal<number>> = {
     '/admin/restaurants': this.reviews.pendingRestaurants,
     '/admin/delivery-partners': this.reviews.pendingRiders,

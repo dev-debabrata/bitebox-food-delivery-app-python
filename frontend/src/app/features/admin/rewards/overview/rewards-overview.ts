@@ -13,18 +13,28 @@ import { CAMPAIGN_STATUS_LABEL, RewardsReport } from '../../../../core/models/re
 import { formatPaise } from '../../../../shared/pipes/money.pipes';
 import { formatCount } from '../../../../shared/utils/numbers';
 
-/** Coins & Rewards reports: issued, redeemed, liability, programmes and suspicious activity. */
 @Component({
   selector: 'bb-rewards-overview',
   imports: [
-    RouterLink, MatButtonModule, IconComponent, NP_FORM_FIELDS, PageHeader, StatTile, DailyChart, DataTable],
+    RouterLink,
+    MatButtonModule,
+    IconComponent,
+    NP_FORM_FIELDS,
+    PageHeader,
+    StatTile,
+    DailyChart,
+    DataTable,
+  ],
   templateUrl: './rewards-overview.html',
   styleUrl: './rewards-overview.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RewardsOverviewPage {
   private readonly api = inject(AdminRewardsService);
-  protected readonly report = periodReport((days) => this.api.reports(days), 'Could not load rewards reports.');
+  protected readonly report = periodReport(
+    (days) => this.api.reports(days),
+    'Could not load rewards reports.',
+  );
   protected readonly money = formatPaise;
   protected readonly count = formatCount;
   protected readonly coins = (n: number) => `${formatCount(n)} coins`;
@@ -43,7 +53,6 @@ export class RewardsOverviewPage {
     { label: 'Redeemed', values: this.daily().map((d) => d.redeemed) },
   ]);
 
-  /** Where the period's coins came from. */
   protected readonly sources = computed(() => {
     const p = this.report.data()?.period;
     if (!p) return [];

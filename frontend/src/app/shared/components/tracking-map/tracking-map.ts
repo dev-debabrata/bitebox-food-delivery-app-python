@@ -13,16 +13,18 @@ import {
   viewChild,
 } from '@angular/core';
 import type * as Leaflet from 'leaflet';
+import { bikeIcon, houseIcon, storeIcon } from 'nexprime/icons';
 import { environment } from '../../../../environments/environment';
 import { Point, isValidPoint } from '../../../core/services/routing.service';
 import { MapFrame } from '../map-frame/map-frame';
 import { ctrlScrollZoom } from '../../utils/ctrl-scroll-zoom';
 
 type MarkerKind = 'restaurant' | 'home' | 'rider';
+/** The markers' SVGs, bundled (also in nexprime-icons.ts): never fetched as icons/<name>.svg. */
 const ICON: Record<MarkerKind, string> = {
-  restaurant: 'store',
-  home: 'house',
-  rider: 'bike',
+  restaurant: storeIcon.svg,
+  home: houseIcon.svg,
+  rider: bikeIcon.svg,
 };
 const LABEL: Record<MarkerKind, string> = {
   restaurant: 'Restaurant',
@@ -75,7 +77,6 @@ export class TrackingMap {
   private L?: typeof Leaflet;
   private map?: Leaflet.Map;
   private readonly markers: Partial<Record<MarkerKind, Leaflet.Marker>> = {};
-  private svgs: Partial<Record<MarkerKind, string>> = {};
   private line?: Leaflet.Polyline;
   private trailLine?: Leaflet.Polyline;
   private nearbyLayer?: Leaflet.LayerGroup;
@@ -133,7 +134,7 @@ export class TrackingMap {
           L.marker([p.latitude, p.longitude], {
             icon: L.divIcon({
               className: 'bb-track-marker bb-track-nearby',
-              html: `<span class="bb-track-icon" aria-hidden="true">${this.svgs.rider ?? ''}</span>`,
+              html: `<span class="bb-track-icon" aria-hidden="true">${ICON.rider}</span>`,
               iconSize: [26, 26],
               iconAnchor: [13, 13],
             }),
@@ -193,7 +194,7 @@ export class TrackingMap {
 
   private async init(): Promise<void> {
     try {
-      const [mod] = await Promise.all([import('leaflet'), this.loadMarkerIcons()]);
+      const mod = await import('leaflet');
       const L = (this.L = ((mod as { default?: typeof Leaflet }).default ?? mod) as typeof Leaflet);
       this.map = L.map(this.container().nativeElement, {
         zoomControl: true,
@@ -222,16 +223,6 @@ export class TrackingMap {
     }
   }
 
-  private async loadMarkerIcons(): Promise<void> {
-    const entries = await Promise.all(
-      (Object.keys(ICON) as MarkerKind[]).map(async (kind) => {
-        const res = await fetch(`icons/${ICON[kind]}.svg`).catch(() => null);
-        return [kind, res?.ok ? await res.text() : ''] as const;
-      }),
-    );
-    this.svgs = Object.fromEntries(entries);
-  }
-
   private place(kind: MarkerKind, point: Point | null, stale = false): void {
     const L = this.L!;
     const existing = this.markers[kind];
@@ -244,7 +235,7 @@ export class TrackingMap {
     if (!existing) {
       const icon = L.divIcon({
         className: `bb-track-marker bb-track-${kind}`,
-        html: `<span class="bb-track-icon" aria-hidden="true">${this.svgs[kind] ?? ''}</span>`,
+        html: `<span class="bb-track-icon" aria-hidden="true">${ICON[kind]}</span>`,
         iconSize: [36, 36],
         iconAnchor: [18, 18],
       });

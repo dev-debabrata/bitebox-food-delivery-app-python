@@ -4,11 +4,6 @@ import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { inBackground } from './page-loader';
 
-/**
- * Downloads or shows a file the API protects (PDF invoices and statements, CSV reports, KYC
- * documents). A plain link would not carry the access token, so the file is fetched with
- * HttpClient and saved from a blob, named by the API's Content-Disposition header.
- */
 @Injectable({ providedIn: 'root' })
 export class FileDownloadService {
   private readonly http = inject(HttpClient);
@@ -27,10 +22,6 @@ export class FileDownloadService {
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   }
 
-  /**
-   * Shows the file in a new tab. Call it straight from a click: the tab opens at once (so popup
-   * blockers allow it) and shows the file when it has arrived.
-   */
   async open(url: string): Promise<void> {
     if (!this.browser) return;
     const tab = this.document.defaultView?.open('', '_blank');

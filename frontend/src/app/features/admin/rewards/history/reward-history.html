@@ -1,4 +1,7 @@
-<bb-page-header title="Reward history" subtitle="Welcome, birthday, festival and promotional rewards given to customers." />
+<bb-page-header
+  title="Reward history"
+  subtitle="Welcome, birthday, festival and promotional rewards given to customers."
+/>
 
 <bb-list-toolbar
   [list]="claims"
@@ -9,6 +12,11 @@
 
 <bb-data-table [list]="list" [columns]="columns" label="Reward history">
   <ng-template bbEmpty>
-    <bb-list-empty [list]="claims" icon="gift" title="No rewards given yet" noMatch="No rewards match these filters" />
+    <bb-list-empty
+      [list]="claims"
+      icon="gift"
+      title="No rewards given yet"
+      noMatch="No rewards match these filters"
+    />
   </ng-template>
 </bb-data-table>

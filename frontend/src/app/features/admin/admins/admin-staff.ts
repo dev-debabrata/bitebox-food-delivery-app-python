@@ -3,7 +3,10 @@ import { ButtonComponent } from 'nexprime';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AdminStaffService } from '../../../core/services/admin/admin-staff.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { openAccountStatus, statusChanged } from '../../../shared/components/account-status-dialog/account-status-dialog';
+import {
+  openAccountStatus,
+  statusChanged,
+} from '../../../shared/components/account-status-dialog/account-status-dialog';
 import {
   BbEmpty,
   DATE_TIME,
@@ -24,7 +27,6 @@ import { openLoginHistory } from './login-history-dialog/login-history-dialog';
 import { openPermissionEditor } from './permission-editor-dialog/permission-editor-dialog';
 import { BbDialog } from '../../../shared/dialog/bb-dialog';
 
-/** Super admin: create operations, finance and support admins and manage their access. */
 @Component({
   selector: 'bb-admin-staff',
   imports: [ListToolbar, DataTable, BbEmpty, EmptyState, PageHeader, ButtonComponent],
@@ -42,8 +44,13 @@ export class AdminStaff {
   protected readonly isStaff = (u: User) =>
     (STAFF_ADMIN_ROLES as readonly string[]).includes(u.role);
 
-  protected readonly filterSections: FilterSection[] = [adminRoleSection('Role'), accountStatusSection('status', 'Status')];
-  protected readonly admins = filteredList((query) => this.api.list(query), { errorText: 'Could not load admins.' });
+  protected readonly filterSections: FilterSection[] = [
+    adminRoleSection('Role'),
+    accountStatusSection('status', 'Status'),
+  ];
+  protected readonly admins = filteredList((query) => this.api.list(query), {
+    errorText: 'Could not load admins.',
+  });
   protected readonly list = this.admins.list;
 
   protected readonly columns: TableColumn<User>[] = [
@@ -77,12 +84,21 @@ export class AdminStaff {
       value: () => 'Never',
     },
   ];
-  /** Staff admins only: not yourself, and super admins are managed outside the panel. */
   private readonly managed = (u: User) => this.isStaff(u) && u.id !== this.me();
   protected readonly actions: TableAction<User>[] = [
     { icon: 'pencil', label: 'View and edit', run: (u) => this.edit(u), show: this.managed },
-    { icon: 'history', label: 'Sign-in history', run: (u) => this.showLogins(u), show: this.managed },
-    { icon: 'key-round', label: 'Permissions', run: (u) => this.editPermissions(u), show: this.managed },
+    {
+      icon: 'history',
+      label: 'Sign-in history',
+      run: (u) => this.showLogins(u),
+      show: this.managed,
+    },
+    {
+      icon: 'key-round',
+      label: 'Permissions',
+      run: (u) => this.editPermissions(u),
+      show: this.managed,
+    },
     { icon: 'shield-alert', label: 'Status', run: (u) => this.changeStatus(u), show: this.managed },
   ];
 
@@ -91,7 +107,6 @@ export class AdminStaff {
       if (!user) return;
       this.notify.success(`${user.name} can now sign in as ${this.roleLabel(user.role)}`);
       this.list.load(1);
-      // An operator can do nothing until given permissions.
       if (user.role === 'operator') this.editPermissions(user);
     });
   }
@@ -122,10 +137,11 @@ export class AdminStaff {
     });
   }
 
-  /** "Role preset" or "Own list of N". */
   protected permissionSummary(u: User): string {
     const n = u.permissions?.length ?? 0;
-    return u.customPermissions == null && u.role !== 'operator' ? `Role preset · ${n}` : `Own list · ${n}`;
+    return u.customPermissions == null && u.role !== 'operator'
+      ? `Role preset · ${n}`
+      : `Own list · ${n}`;
   }
 
   protected showLogins(user: User): void {

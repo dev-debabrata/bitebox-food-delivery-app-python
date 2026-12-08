@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -25,7 +26,7 @@ describe('AdminOrders', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: RealtimeService, useValue: { orderUpdates$: NEVER } },
+        { provide: RealtimeService, useValue: { connected: signal(false), orderUpdates$: NEVER } },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -36,7 +37,9 @@ describe('AdminOrders', () => {
     // The first poll may run before the input is set; answer whatever was asked.
     for (const req of http.match((r) => r.url.endsWith('/admin/orders'))) req.flush(empty);
 
-    const cmp = fixture.componentInstance as unknown as { orders: { panel: { set(v: FilterValue): void } } };
+    const cmp = fixture.componentInstance as unknown as {
+      orders: { panel: { set(v: FilterValue): void } };
+    };
     cmp.orders.panel.set({
       status: ['pending', 'delivered'],
       paymentMethod: ['online'],

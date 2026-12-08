@@ -215,35 +215,59 @@
             <span class="bb-badge {{ p.tone }}">{{ p.label }}</span>
           }
         </header>
-        <dl class="facts">
-          @for (f of paymentFacts(); track f.label) {
-            <div>
-              <dt>{{ f.label }}</dt>
-              <dd>{{ f.value }}</dd>
+        @if (receipt(); as r) {
+          <div class="pay-hero">
+            <span class="pay-icon" [class.cash]="!r.online">
+              <np-icon [name]="r.online ? 'credit-card' : 'banknote'" class="mat-icon" />
+            </span>
+            <span class="grow">
+              <strong>{{ r.online ? 'Online payment' : 'Cash on delivery' }}</strong>
+              <span class="muted">
+                {{ r.via }}
+                @if (o.payment?.paidAt; as at) {
+                  · Paid {{ at | date: 'd MMM, h:mm a' }}
+                }
+              </span>
+            </span>
+            <strong class="pay-amount">{{ r.amountPaise | inr }}</strong>
+          </div>
+
+          @if (o.payment?.failureReason; as reason) {
+            <p class="note warn"><np-icon name="info" class="mat-icon" />{{ reason }}</p>
+          }
+
+          @if (o.payment?.refunds?.length) {
+            <ol class="ledger">
+              <li>
+                <span class="grow">
+                  <strong>Charged</strong>
+                  <span class="muted">{{ o.payment.paidAt | date: 'd MMM, h:mm a' }}</span>
+                </span>
+                <span class="sum">{{ r.amountPaise | inr }}</span>
+              </li>
+              @for (x of o.payment.refunds; track x.id) {
+                <li class="refund">
+                  <span class="grow">
+                    <strong>
+                      Refund
+                      <span class="bb-badge {{ paymentTone(x.status) }}">{{
+                        refundLabel[x.status]
+                      }}</span>
+                    </strong>
+                    <span class="muted"
+                      >{{ x.createdAt | date: 'd MMM, h:mm a'
+                      }}{{ x.reason ? ' · ' + x.reason : '' }}</span
+                    >
+                  </span>
+                  <span class="sum">− {{ x.amountPaise | inr }}</span>
+                </li>
+              }
+            </ol>
+            <div class="kept">
+              <span>Kept after refunds</span>
+              <strong>{{ r.keptPaise | inr }}</strong>
             </div>
           }
-        </dl>
-        @if (o.payment?.failureReason; as reason) {
-          <p class="note warn"><np-icon name="info" class="mat-icon" />{{ reason }}</p>
-        }
-        @if (o.payment?.refunds?.length) {
-          <ul class="refunds">
-            @for (r of o.payment!.refunds!; track r.id) {
-              <li>
-                <span class="icon-sm"><np-icon name="undo-2" class="mat-icon" /></span>
-                <span class="grow">
-                  <strong>{{ r.amountPaise | inr }}</strong>
-                  <span class="muted"
-                    >{{ r.createdAt | date: 'd MMM, h:mm a'
-                    }}{{ r.reason ? ' · ' + r.reason : '' }}</span
-                  >
-                </span>
-                <span class="bb-badge {{ paymentTone(r.status) }}">{{
-                  refundLabel[r.status]
-                }}</span>
-              </li>
-            }
-          </ul>
         }
       </section>
     </div>

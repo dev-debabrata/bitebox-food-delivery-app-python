@@ -5,18 +5,33 @@ import {
   RestaurantAccountRow,
 } from '../../../core/services/admin/admin-restaurant-accounts.service';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
-import { DataTable, TableAction, TableColumn } from '../../../shared/components/data-table/data-table';
-import { accountStatusBadge, ratingColumn, shortId, statusAction, viewEditActions } from '../account-list';
-import { JOINED_SECTION, KYC_SECTION, accountSorts, accountStatusSection } from '../filter-sections';
+import {
+  DataTable,
+  TableAction,
+  TableColumn,
+} from '../../../shared/components/data-table/data-table';
+import {
+  accountStatusBadge,
+  ratingColumn,
+  shortId,
+  statusAction,
+  viewEditActions,
+} from '../account-list';
+import {
+  JOINED_SECTION,
+  KYC_SECTION,
+  accountSorts,
+  accountStatusSection,
+} from '../filter-sections';
 import { ListToolbar } from '../../../shared/components/list-toolbar/list-toolbar';
 import { FilterSection } from '../../../shared/components/filter-panel/filter-panel.models';
 import { filterOptions, filteredList } from '../../../shared/list/filtered-list';
-import { RESTAURANT_STATUS_LABEL, RESTAURANT_STATUS_TONE, kycStatusBadge } from './restaurant-status';
+import {
+  RESTAURANT_STATUS_LABEL,
+  RESTAURANT_STATUS_TONE,
+  kycStatusBadge,
+} from './restaurant-status';
 
-/**
- * Account management → Restaurant accounts: every restaurant partner with their restaurant,
- * owner, orders, rating, commission, approval, KYC and account status. Filters run on the server.
- */
 @Component({
   selector: 'bb-admin-restaurant-accounts',
   imports: [PageHeader, ListToolbar, DataTable],
@@ -29,10 +44,14 @@ export class AdminRestaurantAccounts {
   private readonly auth = inject(AuthService);
 
   protected readonly filterSections: FilterSection[] = [
-    { kind: 'options', key: 'status', label: 'Approval status', options: filterOptions(RESTAURANT_STATUS_LABEL) },
+    {
+      kind: 'options',
+      key: 'status',
+      label: 'Approval status',
+      options: filterOptions(RESTAURANT_STATUS_LABEL),
+    },
     KYC_SECTION,
     accountStatusSection('accountStatus', 'Owner account'),
-    // Cities come from the restaurants themselves (the API's counts).
     { kind: 'options', key: 'city', label: 'City' },
     JOINED_SECTION,
   ];
@@ -79,8 +98,9 @@ export class AdminRestaurantAccounts {
     },
   ];
   protected readonly actions: TableAction<RestaurantAccountRow>[] = [
-    ...viewEditActions<RestaurantAccountRow>('/admin/restaurant-accounts', () => this.auth.can('restaurants:edit')),
-    // The owner's account (approving or suspending the restaurant itself is on its page).
+    ...viewEditActions<RestaurantAccountRow>('/admin/restaurant-accounts', () =>
+      this.auth.can('restaurants:edit'),
+    ),
     statusAction<RestaurantAccountRow>('restaurants', this.list, (r) => r.owner),
   ];
 }

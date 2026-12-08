@@ -10,8 +10,12 @@ import { errorMessage } from '../../../../shared/utils/api-error';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { AdminOrdersService } from '../../../../core/services/order-management.service';
 import { confirmed } from '../../../../shared/components/confirm-dialog/confirm-dialog';
-import { DECISIONS, Decision } from '../../rider-accounts/rider-status';
-import { riderStatusAction, riderStatusChanger } from '../rider-account-status';
+import {
+  DECISIONS,
+  Decision,
+  riderStatusAction,
+  riderStatusChanger,
+} from '../../rider-accounts/rider-status';
 import { InfoRow, InfoRows } from '../../../../shared/components/info-rows/info-rows';
 import { dateText } from '../../../../shared/utils/dates';
 import { KycReview } from '../../../../shared/components/kyc/kyc-review/kyc-review';
@@ -24,7 +28,6 @@ import {
   riderReviewState,
 } from '../../../../core/models/order-management.models';
 
-/** One rider: details, verification documents and bank account, and the verification decision. */
 @Component({
   selector: 'bb-admin-rider-review',
   imports: [DetailNav, DatePipe, DecimalPipe, RouterLink, IconComponent, KycReview, InfoRows],
@@ -51,7 +54,6 @@ export class AdminRiderReview {
   protected readonly status = computed<RiderVerificationStatus>(
     () => this.data()?.profile.verification?.status ?? 'pending',
   );
-  /** The badge: "Not submitted" while the rider still has something to send. */
   protected readonly state = computed(() =>
     riderReviewState({
       status: this.status(),
@@ -61,7 +63,6 @@ export class AdminRiderReview {
   protected readonly decisions = computed(() => DECISIONS[this.status()]);
   private readonly dates = dateText();
 
-  /** The rider with the hero's quick facts and the sidebar lists, worked out once. */
   protected readonly view = computed(() => {
     const detail = this.data();
     if (!detail) return null;
@@ -98,11 +99,9 @@ export class AdminRiderReview {
   protected readonly label = RIDER_VERIFICATION_LABEL;
   protected readonly tone = RIDER_VERIFICATION_TONE;
   protected readonly statusAction = riderStatusAction;
-  /** While a suspension or reactivation saves (its button waits). */
   protected readonly changingStatus = signal(false);
   private readonly changeStatus = riderStatusChanger();
 
-  /** Suspends an active rider or reactivates a suspended one, as on the Delivery partners list. */
   protected toggleStatus(): void {
     const user = this.data()?.user;
     if (!user) return;

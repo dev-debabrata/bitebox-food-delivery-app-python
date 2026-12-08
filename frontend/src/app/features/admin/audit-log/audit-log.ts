@@ -18,7 +18,6 @@ import { ROLE_META } from '../../../core/models/user.models';
 import { shortId } from '../account-list';
 import { changeItems, resourceTypeLabel } from './audit-format';
 
-/** Labels for the actions the API records (the `audited(...)` routes of both backends). */
 const ACTIONS: Record<string, string> = {
   'admin.create': 'Admin created',
   'admin.update': 'Admin or permissions changed',
@@ -82,11 +81,9 @@ const ACCOUNT_TYPES: Record<string, string> = {
   admin: 'Admin',
 };
 
-/** "Restaurant", "Delivery partner", "KYC document"… */
 const typeLabel = (e: AuditEntry): string =>
   (e.accountType && ACCOUNT_TYPES[e.accountType]) || resourceTypeLabel(e.resourceType ?? '');
 
-/** Where the changed account lives in the panel, when it has a page there. */
 const accountLink = (e: AuditEntry): string[] | null => {
   if (!e.resourceId) return null;
   if (e.resourceType === 'restaurant') return ['/admin/restaurant-accounts', e.resourceId];
@@ -97,10 +94,6 @@ const accountLink = (e: AuditEntry): string[] | null => {
   return null;
 };
 
-/**
- * Every sensitive admin action, newest first: who, what, to which account, the old and new
- * values, the reason and the IP address. Rows can't be changed or removed by anyone.
- */
 @Component({
   selector: 'bb-audit-log',
   imports: [ListToolbar, DataTable, BbCell, BbEmpty, EmptyState, PageHeader],
@@ -113,7 +106,6 @@ export class AuditLogPage {
   protected readonly changeItems = changeItems;
 
   protected readonly filterSections: FilterSection[] = [
-    // The actions that were recorded (the API's counts), by their label.
     { kind: 'options', key: 'action', label: 'Action', labelOf: (a) => ACTIONS[a] ?? a },
     adminRoleSection('Admin role'),
     {
@@ -145,11 +137,9 @@ export class AuditLogPage {
       badge: (e) => ({ label: ACTIONS[e.action] ?? e.action, tone: 'info' }),
       sub: (e) => [e.description, e.reason ? `Reason: ${e.reason}` : null],
     },
-    // The record's name (linked to its page when it has one), its kind and short id.
     {
       label: 'Account',
       class: 'account',
-      // No name (an old entry about a deleted record): the kind tag and the id say enough.
       value: (e) => e.resourceLabel || null,
       strong: true,
       link: accountLink,
@@ -157,7 +147,6 @@ export class AuditLogPage {
         e.resourceType || e.accountType ? { label: typeLabel(e), tone: 'muted' } : null,
       sub: (e) => (e.resourceId ? shortId(e.resourceId) : null),
     },
-    // Each changed field (old → new, or what was added/removed) and the IP address.
     { label: 'Changes', key: 'changes' },
   ];
 }

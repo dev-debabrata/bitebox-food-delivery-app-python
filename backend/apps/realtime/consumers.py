@@ -17,7 +17,8 @@ Frames are JSON objects with a `type`:
   - `{"type": "rider:location", "id", "data": {latitude, longitude, accuracy?}}` (riders) →
     `{ok}` or `{ok: false, error: RATE_LIMITED | INVALID_LOCATION | IMPRECISE | IMPLAUSIBLE |
     OFFLINE}`. Broadcast to the active order's room as `order:location`.
-- server events: `{"type": "order:updated" | "order:location" | "notification:new", "data"}`.
+- server events: `{"type": "order:updated" | "order:location" | "notification:new" |
+  "support:ticket", "data"}`.
 """
 
 import asyncio
@@ -33,13 +34,15 @@ from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from apps.rbac.roles import Role
 
 from . import tracking
-from .auth import session_from_token
+from .auth import session_from_token, still_signed_in
 from .events import iso, order_group
 
 logger = logging.getLogger("bitebox.realtime")
 
 AUTH_TIMEOUT_SECONDS = 5.0
 CLOSE_UNAUTHORIZED = 4401
+# How often (at most) a live socket re-checks its account and order rooms, on the client's ping.
+RECHECK_SECONDS = 60.0
 
 # Database work, swappable in tests (Channels' DB wrapper closes the test's connection).
 initial_groups = database_sync_to_async(tracking.initial_groups)
@@ -58,6 +61,7 @@ class RealtimeConsumer(AsyncJsonWebsocketConsumer):
     limiter: tracking.RiderLimiter | None = None
     _auth_deadline: asyncio.Task[None] | None = None
     _expiry: asyncio.Task[None] | None = None
+    _checked_at: float = 0.0
 
     async def connect(self) -> None:
         self.groups_joined = set()
@@ -99,6 +103,8 @@ class RealtimeConsumer(AsyncJsonWebsocketConsumer):
         kind = content.get("type") if isinstance(content, dict) else None
         if kind == "ping":
             await self.send_json({"type": "pong", "at": _now()})
+            if self.user is not None and time.monotonic() - self._checked_at >= RECHECK_SECONDS:
+                await self._recheck()
             return
         if kind == "auth":
             await self._authenticate(content.get("token"))
@@ -132,6 +138,7 @@ class RealtimeConsumer(AsyncJsonWebsocketConsumer):
             await self.send_json({"type": "ready", "at": _now()})
             return
         self.user, expires_at = session
+        self._checked_at = time.monotonic()
         if self._auth_deadline:
             self._auth_deadline.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -143,6 +150,22 @@ class RealtimeConsumer(AsyncJsonWebsocketConsumer):
         if self.user.role == Role.DELIVERY:
             self.limiter = tracking.RiderLimiter()
         await self.send_json({"type": "ready", "at": _now()})
+
+    async def _recheck(self) -> None:
+        """
+        On the heartbeat, at most every RECHECK_SECONDS: a suspended or signed-out account loses
+        the socket (4401, the app then refreshes or signs out), and order rooms this account may no
+        longer follow (e.g. a rider taken off the order) are left.
+        """
+        self._checked_at = time.monotonic()
+        if not await still_signed_in(self.user):
+            await self.close(code=CLOSE_UNAUTHORIZED)
+            return
+        prefix = order_group("")
+        for group in [g for g in self.groups_joined if g.startswith(prefix)]:
+            _, allowed = await join_order(self.user, group.removeprefix(prefix))
+            if allowed != group:
+                await self._leave(group)
 
     async def _track_join(self, content: dict[str, Any], body: Any) -> None:
         order_id = body.get("orderId") if isinstance(body, dict) else None

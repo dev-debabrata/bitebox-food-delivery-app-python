@@ -72,11 +72,7 @@ export class AuthService {
 
   private readonly _phoneCodes = signal<boolean | null>(null);
   private methodsChecked = false;
-  /**
-   * Whether the API can text codes (phone sign-in, number verification): false while no SMS
-   * provider is set up (the pages then say so instead of failing), null until known. Call
-   * `checkMethods()` first.
-   */
+
   readonly phoneCodes = this._phoneCodes.asReadonly();
 
   checkMethods(): void {
@@ -90,7 +86,6 @@ export class AuthService {
     });
   }
 
-  /** Admin permission check for menus and guards: holds any of them (the API enforces the real rule). */
   can(...permissions: Permission[]): boolean {
     const held = this.permissions();
     return permissions.some((p) => held.has(p));
@@ -126,12 +121,10 @@ export class AuthService {
       .pipe(map((res) => this.applySession(res.data)));
   }
 
-  /** Sign-up step 1: the API checks the email and number are free, then emails a code. */
   requestSignupCode(email: string, phone: string): Observable<CodeSent> {
     return this.sendCode('register/code', { email, phone });
   }
 
-  /** Texts a sign-in code (the API answers the same whether or not the number has an account). */
   requestLoginCode(phone: string): Observable<CodeSent> {
     return this.sendCode('otp/request', { phone });
   }
@@ -152,7 +145,6 @@ export class AuthService {
       .pipe(map((res) => this.setUser(res.data.user)));
   }
 
-  /** Emails the signed-in person a code that confirms their address. */
   requestEmailCode(): Observable<CodeSent> {
     return this.sendCode('email/code', {});
   }
@@ -166,7 +158,6 @@ export class AuthService {
   verifyEmail(token: string): Observable<string> {
     return this.http.post<ApiResponse<null>>(`${this.baseUrl}/email/verify`, { token }).pipe(
       map((res) => res.message),
-      // Signed in on this device: show the new state right away.
       tap(() => this._user.update((u) => (u ? { ...u, emailVerified: true } : u))),
     );
   }
@@ -179,14 +170,11 @@ export class AuthService {
           .pipe(map((res) => (this.applySession(res.data), res.data.accessToken)));
 
       this.refreshInFlight$ = attempt().pipe(
-        // A serverless API can answer the first request after a cold start with a 5xx,
-        // or a concurrent race might occur; retry those before deciding the user is signed out.
         retry({
           count: 3,
           delay: (error: unknown, n) =>
             isTransient(error) ? timer(500 * n) : throwError(() => error),
         }),
-        // Only a definite "no valid session" answer ends the session, not a network blip or race.
         catchError((error: unknown) => {
           if (!isTransient(error)) this.clearSession();
           return throwError(() => error);
@@ -255,7 +243,6 @@ export class AuthService {
     if (this.isBrowser) localStorage.removeItem(HINT_KEY);
   }
 
-  /** The endpoints that send a code answer with its timings and a message to show. */
   private sendCode(path: string, body: object): Observable<CodeSent> {
     return this.http
       .post<ApiResponse<Omit<CodeSent, 'message'>>>(`${this.baseUrl}/${path}`, body)
@@ -276,7 +263,6 @@ export class AuthService {
   }
 }
 
-/** Network failure, server cold-start, or concurrent refresh race. */
 export const isTransient = (error: unknown) =>
   error instanceof HttpErrorResponse &&
   (error.status === 0 || error.status >= 500 || errorCode(error) === 'REFRESH_RACE');

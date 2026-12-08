@@ -111,7 +111,8 @@ def test_delivery_needs_the_customers_code(w: World) -> None:
     wrong = "0000" if code != "0000" else "1111"
     bad = w.rider_set(w.r, order_id, "delivered", otp=wrong)
     assert bad.status_code == 422
-    assert "3 tries left" in bad.json()["error"]["details"][0]["message"]
+    # An empty code asks for it without using a try; each wrong code uses one (of 5).
+    assert "4 tries left" in bad.json()["error"]["details"][0]["message"]
     assert Order.objects.get(pk=order_id).status == "on_the_way"
     assert w.rider_set(w.r, order_id, "delivered", otp="12x4").status_code == 422  # not digits
 
@@ -121,6 +122,20 @@ def test_delivery_needs_the_customers_code(w: World) -> None:
     # The code is no longer shown once delivered; a repeat is harmless.
     assert w.c.get(f"/api/v1/orders/{order_id}").json()["data"]["order"]["deliveryOtp"] is None
     assert w.rider_set(w.r, order_id, "delivered", otp="").status_code == 200
+
+
+def test_a_rider_keeps_only_the_area_of_past_deliveries(w: World) -> None:
+    order_id = assigned(w)
+    for status in ("picked_up", "on_the_way"):
+        w.rider_set(w.r, order_id, status)
+    active = w.dashboard(w.r).json()["data"]["activeOrder"]["deliveryAddress"]
+    assert active["line1"]  # the full address while delivering it
+    code = Order.objects.get(pk=order_id).delivery_otp
+    assert w.rider_set(w.r, order_id, "delivered", otp=code).status_code == 200
+
+    history = w.r.get("/api/v1/delivery/orders/history").json()["data"]["items"]
+    past = next(o for o in history if o["id"] == order_id)["deliveryAddress"]
+    assert set(past) <= {"area", "city"}  # no name, phone, street or map pin afterwards
 
 
 def test_too_many_wrong_codes_lock_until_support_resets_it(w: World) -> None:

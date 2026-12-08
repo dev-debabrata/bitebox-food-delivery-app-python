@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { RestaurantOrderBoard } from '../../../core/services/restaurant-order-board';
+import { RestaurantOrderBoard } from '../../../core/services/restaurant-order-board.service';
 import { ListHandle, listPage, page, verifyHttp } from '../../../shared/list/list-page.testing';
 import { RestaurantOrders } from './restaurant-orders';
 

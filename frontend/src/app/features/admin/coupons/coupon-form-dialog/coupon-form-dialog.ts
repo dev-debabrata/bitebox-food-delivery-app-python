@@ -11,7 +11,7 @@ import {
 import { firstValueFrom, map } from 'rxjs';
 import { AdminCatalogService } from '../../../../core/services/admin/admin-catalog.service';
 import { errorMessage, fieldErrors } from '../../../../shared/utils/api-error';
-import { AdminCouponService } from '../../../../core/services/checkout-api.service';
+import { AdminCouponService } from '../../../../core/services/admin/admin-coupons.service';
 import { CouponFields } from '../../../../shared/coupons/coupon-fields/coupon-fields';
 import {
   asOptions,
@@ -34,7 +34,6 @@ import {
   PaymentChannel,
 } from '../../../../core/models/checkout.models';
 
-/** Create or edit a coupon: the discount, who and where it applies, limits and dates. */
 @Component({
   selector: 'bb-coupon-form-dialog',
   imports: [
@@ -58,13 +57,11 @@ export class CouponFormDialog {
   private readonly service = inject(AdminCouponService);
   private readonly catalog = inject(AdminCatalogService);
   protected readonly error = signal<string | null>(null);
-  /** A restaurant's own offer stays tied to that restaurant. */
   protected readonly restaurantOffer = this.data?.source === 'restaurant';
   protected readonly restaurantName =
     this.data?.restaurant && typeof this.data.restaurant === 'object'
       ? this.data.restaurant.name
       : null;
-  /** Why an admin turned this offer down last time, shown while editing it. */
   protected readonly rejection =
     this.data?.approvalStatus === 'rejected' ? (this.data.rejectionReason ?? null) : null;
 
@@ -85,7 +82,6 @@ export class CouponFormDialog {
   );
   protected readonly restaurantIds = signal(refIds(this.data?.restaurants));
 
-  /** Coupon (a code), or an automatic platform or payment offer; a restaurant's offer stays one. */
   protected readonly kinds = (['coupon', 'platform_offer', 'payment_offer'] as const).map(
     (value) => ({
       value,

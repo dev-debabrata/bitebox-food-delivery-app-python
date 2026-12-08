@@ -22,7 +22,7 @@ from apps.finance.earnings import settlement_for
 from apps.payments.models import Payment
 from common.geo import GeoPoint
 
-from .models import Order, OrderCancellation, OrderStatus
+from .models import FINAL_STATUSES, Order, OrderCancellation, OrderStatus
 
 S = OrderStatus
 
@@ -292,15 +292,19 @@ def present_for_restaurant(order: Order) -> dict[str, Any]:
 
 
 def present_for_rider(order: Order, user_id: Any) -> dict[str, Any]:
+    """
+    The customer's name, phone and street address only while this rider is delivering the order.
+    An offer shows the area and the map pin (for the route); a finished order (history) only the
+    area and city, so riders don't keep customers' addresses.
+    """
     data = order_json(order)
     carrying = str(order.delivery_partner_id) == str(user_id)
-    if not carrying:
+    finished = order.status in FINAL_STATUSES
+    if not carrying or finished:
         a = order.delivery_address
-        data["delivery_address"] = {
-            "area": a.get("area"),
-            "city": a.get("city"),
-            "location": a.get("location"),
-        }
+        data["delivery_address"] = {"area": a.get("area"), "city": a.get("city")}
+        if not finished:
+            data["delivery_address"]["location"] = a.get("location")
     offer = open_offer(order)
     data["offer_expires_at"] = offer.expires_at if offer else None
     data["offer_window_seconds"] = DISPATCH["offer_timeout_seconds"]

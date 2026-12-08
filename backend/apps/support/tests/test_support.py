@@ -16,6 +16,8 @@ from apps.audit.models import AuditLog
 from apps.notifications.models import Notification
 from apps.orders.models import Order
 from apps.orders.tests.test_orders import World, client_for
+from apps.realtime import events
+from apps.realtime.events import SUPPORT, user_group
 from apps.support.models import SupportMessage, SupportTicket
 
 pytestmark = pytest.mark.django_db
@@ -253,6 +255,47 @@ def test_a_reply_without_assignee_notifies_the_support_team(w: Desk) -> None:
     link = Notification.objects.filter(user_id=w.support["user"]["id"]).first()
     assert link is not None
     assert link.link == f"/admin/support/ticket/{ticket['id']}"
+
+
+def test_each_change_tells_open_conversations_over_the_socket(
+    w: Desk, monkeypatch: pytest.MonkeyPatch, django_capture_on_commit_callbacks: Any
+) -> None:
+    """`support:ticket` (id and status only) reaches support staff, and the requester unless
+    the change is staff-only (an internal note)."""
+    sent: list[tuple[str, str, dict[str, Any]]] = []
+    monkeypatch.setattr(
+        events,
+        "_send",
+        lambda groups, m: sent.extend((g, m["event"], m["data"]) for g in groups),
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        ticket = w.ticket()
+    raised_by = SupportTicket.objects.get(pk=ticket["id"]).raised_by_id
+    requester = user_group(raised_by)
+    tid = ticket["id"]
+
+    def heard(*, by_requester: bool) -> None:
+        groups = {g for g, e, d in sent if e == "support:ticket" and d["id"] == tid}
+        assert SUPPORT in groups
+        assert (requester in groups) is by_requester
+        assert all(set(d) == {"id", "status", "updatedAt"} for _, _, d in sent)
+        sent.clear()
+
+    heard(by_requester=False)  # a new ticket: only the queue needs it
+    with django_capture_on_commit_callbacks(execute=True):
+        assert w.staff("post", f"/tickets/{tid}/messages", {"body": "Looking"}).status_code == 200
+    heard(by_requester=True)
+    with django_capture_on_commit_callbacks(execute=True):
+        body = {"body": "Staff only", "internal": True}
+        assert w.staff("post", f"/tickets/{tid}/messages", body).status_code == 200
+    heard(by_requester=False)
+    with django_capture_on_commit_callbacks(execute=True):
+        res = w.c.post(f"{TICKETS}/{tid}/messages", {"body": "Thanks"}, format="json")
+        assert res.status_code == 200
+    heard(by_requester=True)
+    with django_capture_on_commit_callbacks(execute=True):
+        assert w.staff("patch", f"/tickets/{tid}", {"status": "resolved"}).status_code == 200
+    heard(by_requester=True)
 
 
 def test_escalates_a_ticket_to_finance(w: Desk) -> None:

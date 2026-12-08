@@ -14,7 +14,6 @@ import {
   formatAverage,
 } from '../../../../core/models/review.models';
 
-/** Rating analytics: per-subject averages, daily trend, reports, moderation and rankings. */
 @Component({
   selector: 'bb-review-analytics',
   imports: [DecimalPipe, NP_FORM_FIELDS, IconComponent, DailyChart, RatingSummary, StatTile],
@@ -44,7 +43,10 @@ export class ReviewAnalyticsPanel {
     { label: 'Reviews', values: this.report.data()?.daily.map((d) => d.reviews) ?? [] },
   ]);
   protected readonly trend = computed(() => [
-    { label: 'Average rating', values: this.report.data()?.daily.map((d) => d.averageRating) ?? [] },
+    {
+      label: 'Average rating',
+      values: this.report.data()?.daily.map((d) => d.averageRating) ?? [],
+    },
   ]);
   protected readonly reportTotal = computed(() =>
     (this.report.data()?.reportReasons ?? []).reduce((n, r) => n + r.count, 0),

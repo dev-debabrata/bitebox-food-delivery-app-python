@@ -20,7 +20,6 @@ export interface AdminUserDetail {
     spentPaise: number;
     lastOrderAt: string | null;
   };
-  /** Restaurant partners: the restaurant they own. */
   restaurant: { id: string; name: string; slug: string; status: string } | null;
 }
 
@@ -99,16 +98,13 @@ export class AdminUsersService {
   }
 
   /** Account management: customers with their order totals. */
-  /** Filters: search, status, verification (several values each), joinedFrom/To, sort; `facets: 1` adds counts. */
   customers(query: ListQuery): Observable<Faceted<CustomerRow>> {
     return this.http
       .get<ApiResponse<Faceted<CustomerRow>>>(this.customersUrl, { params: toParams(query) })
       .pipe(map((res) => res.data));
   }
 
-  /** Emails the customer the usual password reset link (admins never see or set passwords). */
   sendPasswordReset = (id: string) => this.help(id, 'password-reset');
-  /** Emails the customer a new verification link. */
   sendEmailVerification = (id: string) => this.help(id, 'email-verification');
 
   private help(id: string, action: string): Observable<string> {
@@ -117,8 +113,6 @@ export class AdminUsersService {
       .pipe(map((res) => res.message));
   }
 
-  /** Total number of accounts for a role (uses the pagination total). */
-  /** How many accounts have this role (the admin dashboard's totals). */
   countByRole(role: Role): Observable<number> {
     return this.http
       .get<ApiResponse<Paginated<User>>>(this.url, { params: toParams({ role, limit: 1 }) })

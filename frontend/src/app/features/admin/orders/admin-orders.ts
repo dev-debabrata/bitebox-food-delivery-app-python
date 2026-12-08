@@ -23,7 +23,6 @@ import {
   TableColumn,
 } from '../../../shared/components/data-table/data-table';
 
-/** Whether the customer has paid: [label, badge tone]. Cash is "Not paid" until delivery. */
 const PAYMENT_BADGE: Record<PaymentStatus, [string, string]> = {
   paid: ['Paid', 'tone-good'],
   pending: ['Not paid', 'tone-warn'],
@@ -46,7 +45,6 @@ export class AdminOrders {
   protected readonly statusLabel = customerStatusLabel;
   protected readonly payment = PAYMENT_BADGE;
 
-  /** ?customer=<user id>: one customer's orders (from the admin user page). */
   readonly customer = input<string>();
 
   protected readonly filterSections: FilterSection[] = [
@@ -68,7 +66,6 @@ export class AdminOrders {
       label: 'Payment status',
       options: filterOptions(PAYMENT_STATUS_LABEL),
     },
-    // Restaurants that have orders (the API's counts, with their names).
     { kind: 'options', key: 'restaurant', label: 'Restaurant' },
     { kind: 'dates', key: 'placed', label: 'Placed' },
   ];

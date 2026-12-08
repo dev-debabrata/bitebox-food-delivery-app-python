@@ -13,16 +13,11 @@ import { errorMessage } from '../../../shared/utils/api-error';
 import { ReviewShortcuts } from '../review-shortcuts/review-shortcuts';
 
 const money = (paise: number) => formatPaise(paise) || '₹0';
-/** Each part's share of the whole, in % (a bar's segment widths); none when the whole is 0. */
 const shares = (parts: number[]) => {
   const total = parts.reduce((a, b) => a + b, 0);
   return parts.map((n) => (total ? (n / total) * 100 : 0));
 };
 
-/**
- * The super admin's home as a bento grid: revenue with a 30-day trend, live orders, the order
- * mix, pending settlements, the last 30 days and the accounts.
- */
 @Component({
   selector: 'bb-admin-dashboard',
   imports: [DatePipe, RouterLink, IconComponent, ReviewShortcuts],
@@ -46,12 +41,10 @@ export class AdminDashboard {
     { icon: string; label: string; value: number; link: string }[]
   >([]);
   protected readonly report = rxResource({ stream: () => this.reports.adminReport(30) });
-  /** Platform-wide figures; null when the API has none. */
   protected readonly summary = rxResource({
     stream: () => this.staff.summary().pipe(catchError(() => of(null))),
   });
 
-  /** Delivered, active and cancelled as shares of all orders (the order mix bar). */
   protected readonly mix = computed(() => {
     const o = this.summary.value()?.orders;
     if (!o) return [];
@@ -63,7 +56,6 @@ export class AdminDashboard {
     ];
   });
 
-  /** Pending settlements split between restaurants and riders. */
   protected readonly owed = computed(() => {
     const m = this.summary.value()?.money;
     if (!m) return null;
@@ -71,7 +63,6 @@ export class AdminDashboard {
     return { total: m.pendingSettlementsPaise, restaurants, riders, m };
   });
 
-  /** The 30 days' delivered value as an SVG line (0–100 wide, 0–40 high) and its filled area. */
   protected readonly trend = computed(() => {
     const days = this.report.hasValue() ? this.report.value().daily : [];
     if (days.length < 2) return null;
@@ -82,7 +73,6 @@ export class AdminDashboard {
     return { line: points.join(' '), area: `0,40 ${points.join(' ')} 100,40` };
   });
 
-  /** The last 30 days in small tiles. */
   protected readonly month = computed(() => {
     if (!this.report.hasValue()) return [];
     const t = this.report.value().totals;

@@ -18,7 +18,6 @@ import {
 } from '../models/rewards.models';
 import { toParams } from '../../shared/utils/http-params';
 
-/** The signed-in customer's coins, referrals and special rewards (read-only except claims). */
 @Injectable({ providedIn: 'root' })
 export class RewardsService {
   private readonly http = inject(HttpClient);

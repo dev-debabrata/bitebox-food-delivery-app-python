@@ -73,10 +73,6 @@ export class AdminStaffService {
       .pipe(map((r) => r.data.user));
   }
 
-  /**
-   * Filters: search, action, role, accountType (several values each), resourceId (up to 5,
-   * comma-separated), from/to (ISO timestamps); `facets: 1` adds counts.
-   */
   auditLog(query: ListQuery): Observable<Faceted<AuditEntry>> {
     return this.http
       .get<ApiResponse<Faceted<AuditEntry>>>(`${environment.baseUrl}/admin/audit-logs`, {

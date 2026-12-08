@@ -64,9 +64,7 @@ export class CustomerLayout {
   protected readonly initials = computed(() => initialsOf(this.shown()?.name));
   protected readonly photo = computed(() => this.auth.user()?.avatarUrl || null);
   private readonly url = currentUrl();
-  /** Checkout gets the compact footer (no links pulling the customer away from paying). */
   protected readonly onCheckout = computed(() => this.url().startsWith('/checkout'));
-  /** The install promo floats over the page, so only where nothing else sits at the bottom. */
   protected readonly installPromo = computed(() =>
     ['/', '/restaurants'].includes(this.url().split(/[?#]/)[0]),
   );

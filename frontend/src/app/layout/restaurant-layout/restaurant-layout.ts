@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
-import { RestaurantOrderBoard } from '../../core/services/restaurant-order-board';
+import { RestaurantOrderBoard } from '../../core/services/restaurant-order-board.service';
 import { NavItem, PanelShell } from '../panel-shell/panel-shell';
 
 @Component({

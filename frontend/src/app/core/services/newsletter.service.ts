@@ -9,7 +9,6 @@ export interface NewsletterResult {
   alreadySubscribed: boolean;
 }
 
-/** Newsletter sign-up (public). */
 @Injectable({ providedIn: 'root' })
 export class NewsletterService {
   private readonly http = inject(HttpClient);

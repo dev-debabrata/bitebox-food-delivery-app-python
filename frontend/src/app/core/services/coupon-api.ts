@@ -8,10 +8,6 @@ import { toParams } from '../../shared/utils/http-params';
 
 export type One = ApiResponse<{ coupon: AdminCoupon }>;
 
-/**
- * The calls admins (/admin/coupons) and restaurant partners (/my/restaurant/offers) share:
- * list, totals, create, edit, pause or resume, and delete.
- */
 export abstract class CouponApi<TInput> {
   protected readonly http = inject(HttpClient);
   protected abstract readonly url: string;
@@ -20,7 +16,6 @@ export abstract class CouponApi<TInput> {
     return request.pipe(map((r) => r.data.coupon));
   }
 
-  /** Filters take one value or several (the Filters panel); `facets: 1` adds its counts. */
   list(query: CouponQuery | ListQuery): Observable<Faceted<AdminCoupon>> {
     return this.http
       .get<ApiResponse<Faceted<AdminCoupon>>>(this.url, { params: toParams(query) })

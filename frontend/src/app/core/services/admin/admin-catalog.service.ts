@@ -25,10 +25,6 @@ export class AdminCatalogService {
   private readonly url = `${environment.baseUrl}/admin`;
 
   // Restaurants
-  /**
-   * Filters: status, city, cuisine, veg (pure_veg/mixed), accepting (open/closed), several values
-   * each; joinedFrom/joinedTo days; search. `facets: 1` adds the Filters panel's counts.
-   */
   restaurants(query: ListQuery): Observable<Faceted<AdminRestaurant>> {
     return this.http
       .get<ApiResponse<Faceted<AdminRestaurant>>>(`${this.url}/restaurants`, {
@@ -95,10 +91,6 @@ export class AdminCatalogService {
   }
 
   // Food items
-  /**
-   * Filters: restaurant, category (ids), type (veg/non_veg), availability (available/unavailable),
-   * several values each; search. `facets: 1` adds the Filters panel's counts (with names for ids).
-   */
   foods(query: ListQuery): Observable<Faceted<AdminFoodItem>> {
     return this.http
       .get<ApiResponse<Faceted<AdminFoodItem>>>(`${this.url}/foods`, { params: toParams(query) })

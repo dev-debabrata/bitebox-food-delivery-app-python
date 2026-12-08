@@ -5,11 +5,9 @@ export interface KycDocument {
   id: string;
   kind: string;
   label: string;
-  /** Last 4 characters of the number on the document; the rest is never sent. */
   numberLast4: string | null;
   contentType: string;
   size: number;
-  /** Scanned front and back: the back is a second file (`?side=back`). */
   hasBack?: boolean;
   status: DocumentStatus;
   reviewNote: string | null;
@@ -28,10 +26,8 @@ export interface PayoutAccount {
 export interface KycSummary {
   documents: KycDocument[];
   allowedKinds: { kind: string; label: string }[];
-  /** What this partner must have approved (null: not uploaded yet). */
   checklist: { kind: string; label: string; status: DocumentStatus | null }[];
   payoutAccount: PayoutAccount | null;
-  /** Every required document approved and a bank account added. */
   complete: boolean;
 }
 
@@ -42,7 +38,6 @@ export interface PayoutAccountInput {
   bankName?: string;
 }
 
-/** Kinds with a number printed on them (the API checks the format). */
 export const NUMBER_HINTS: Record<string, string> = {
   fssai_licence: '14-digit FSSAI number',
   gst_certificate: '15-character GSTIN',
@@ -52,10 +47,8 @@ export const NUMBER_HINTS: Record<string, string> = {
   id_proof: 'ID number',
 };
 
-/** The outline drawn on the camera: an ID card, an A4 page or a cheque. */
 export type ScanShape = 'card' | 'page' | 'cheque';
 
-/** How a document is scanned: its outline, one capture per side in order, and a tip. */
 export interface ScanSpec {
   shape: ScanShape;
   sides: string[];
@@ -87,7 +80,6 @@ export const DOCUMENT_LABEL: Record<DocumentStatus, string> = {
   rejected: 'Needs a new upload',
 };
 
-/** A document kind as people read it (e.g. the profile's "Missing: FSSAI licence"). */
 const KIND_LABEL: Record<string, string> = {
   fssai_licence: 'FSSAI licence',
   gst_certificate: 'GST certificate',

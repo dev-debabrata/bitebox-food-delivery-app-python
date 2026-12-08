@@ -6,7 +6,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { IconComponent } from 'nexprime';
 import { AdminRewardsService } from '../../../../core/services/admin/admin-rewards.service';
 import { resourceError, resourceValue } from '../../../../shared/utils/api-error';
-import { DATE_TIME, DataTable, TableColumn } from '../../../../shared/components/data-table/data-table';
+import {
+  DATE_TIME,
+  DataTable,
+  TableColumn,
+} from '../../../../shared/components/data-table/data-table';
 import { StatTile } from '../../../../shared/components/stat-tile/stat-tile';
 import {
   AdminCampaignDetail,
@@ -16,10 +20,17 @@ import {
 } from '../../../../core/models/rewards.models';
 import { InrPipe } from '../../../../shared/pipes/money.pipes';
 
-/** A campaign's settings, performance and latest claims. */
 @Component({
   selector: 'bb-campaign-detail-dialog',
-  imports: [DatePipe, MatDialogModule, MatButtonModule, IconComponent, StatTile, InrPipe, DataTable],
+  imports: [
+    DatePipe,
+    MatDialogModule,
+    MatButtonModule,
+    IconComponent,
+    StatTile,
+    InrPipe,
+    DataTable,
+  ],
   templateUrl: './campaign-detail-dialog.html',
   styleUrl: './campaign-detail-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

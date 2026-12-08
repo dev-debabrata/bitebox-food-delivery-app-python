@@ -62,29 +62,20 @@ import { InrPipe } from '../../../../shared/pipes/money.pipes';
 
 const RECENT_ORDERS = 5;
 
-// Email and phone are the person's sign-in details: only they can change them.
 const profileOf = (u: User | undefined) => ({
   name: u?.name ?? '',
   gender: (u?.gender ?? '') as Gender | '',
   birthDate: fromIsoDay(u?.birthDate),
 });
 
-/** A member's role → its kind in permission names (e.g. `restaurants:edit`). */
 const KIND = { customer: 'customers', restaurant: 'restaurants', delivery: 'riders' } as const;
 
-/** Where a person's page leads back to, by role. */
 const BACK = {
   customer: '/admin/customers',
   restaurant: '/admin/restaurant-accounts',
   delivery: '/admin/delivery-partner-accounts',
 };
 
-/**
- * One customer, restaurant partner or rider: profile, order totals, saved addresses and recent
- * orders. /admin/users/:id shows it; /admin/users/:id/edit edits the name, date of birth and
- * addresses (email and phone are changed only by the person).
- * Orders stay read-only here (they change only through the order workflow).
- */
 @Component({
   selector: 'bb-admin-user-detail',
   imports: [
@@ -118,18 +109,12 @@ export class AdminUserDetail {
   protected readonly auth = inject(AuthService);
 
   readonly id = input.required<string>();
-  /** Route data: true on the edit page. */
   readonly edit = input(false, { transform: booleanAttribute });
-  /**
-   * Route data: where this page lives (/admin/customers, or /admin/users for any account).
-   * Routes without it bind `undefined`, which would override a plain default, hence the transform.
-   */
   readonly base = input('/admin/users', {
     transform: (v: string | undefined) => v ?? '/admin/users',
   });
 
   protected readonly roleMeta = ROLE_META;
-  /** "← All …": the page's own list, or the list for this person's role. */
   protected readonly back = computed(() => {
     if (this.base() === '/admin/customers') return BACK.customer;
     const role = this.data()?.user.role;
@@ -150,18 +135,14 @@ export class AdminUserDetail {
     this.detail.error() ? errorMessage(this.detail.error(), 'Could not load this user.') : null,
   );
   protected readonly isCustomer = computed(() => this.data()?.user.role === 'customer');
-  /** The person's kind in permissions ("customers", "restaurants", "riders"). */
   private readonly kind = computed(
     () => KIND[this.data()?.user.role as keyof typeof KIND] ?? 'customers',
   );
-  /** Buttons only for what this admin may do with this kind of account. */
   protected readonly canEdit = computed(() => this.auth.can(`${this.kind()}:edit`));
   protected readonly canSetStatus = computed(() =>
     this.auth.can(`${this.kind()}:status`, 'accounts:suspend'),
   );
 
-  // Customers: a tab per part of the account; record tabs only with that area's permission.
-  // Each tab lists a different kind of record, so the list holds them loosely typed.
   protected readonly tab = linkedSignal<string>(() => (this.edit() ? 'profile' : 'overview'));
   protected readonly records = recordTabs(this.tab, (t) => [
     t.orders('customer', this.id),
@@ -183,26 +164,22 @@ export class AdminUserDetail {
     },
     ...this.records.strip(),
   ]);
-  /** Non-customers have no tabs: every section shows at once. */
   protected shows(tab: string): boolean {
     return !this.isCustomer() || this.tab() === tab;
   }
 
-  /** The customer's latest orders (admins who can see orders). */
   private readonly recent = rxResource({
     params: () => (this.isCustomer() && this.auth.can('orders:view') ? this.id() : undefined),
     stream: ({ params }) => this.orderApi.list({ customer: params, limit: RECENT_ORDERS }),
   });
   protected readonly orders = computed(() => loaded(this.recent));
 
-  // Profile form (edit page): starts from the loaded user, sends only what changed.
   private readonly profile = linkedSignal(() => profileOf(this.data()?.user));
   protected readonly form = form(
     this.profile,
     (p) => requiredText(p.name, 'Name', { min: 2, max: 80 }),
     { submission: { action: () => this.save() } },
   );
-  /** The profile photo on the edit page (uploaded straight away; saved with the form). */
   protected readonly photo = linkedSignal(() => this.data()?.user.avatarUrl ?? '');
   protected readonly genderOptions = [
     { value: '', label: 'Not set' },
@@ -249,7 +226,6 @@ export class AdminUserDetail {
     });
   }
 
-  // Account help: the customer's own reset and verification emails (admins never see passwords).
   protected sendPasswordReset(): void {
     this.help(this.api.sendPasswordReset(this.id()));
   }
@@ -276,7 +252,6 @@ export class AdminUserDetail {
     void this.router.navigate(['/admin/orders', orderId]);
   }
 
-  // Addresses (edit page): the customer's own address dialog, saving to the admin API.
   protected editAddress(address: DeliveryAddress | null): void {
     const user = this.data()!.user;
     const owner: AddressOwner = {

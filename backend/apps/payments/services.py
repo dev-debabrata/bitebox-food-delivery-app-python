@@ -317,6 +317,7 @@ def mark_paid(payment_id: uuid.UUID, provider_payment_id: str) -> Payment:
         payment = Payment.objects.get(pk=payment_id)
         if not changed:
             return payment
+        transaction.on_commit(lambda: _capture(payment.provider, provider_payment_id))
         submitted = Order.objects.filter(
             pk=payment.order_id, status=S.PENDING, submitted_at__isnull=True
         ).update(payment_status=P.PAID, submitted_at=now, updated_at=now)
@@ -339,6 +340,17 @@ def mark_paid(payment_id: uuid.UUID, provider_payment_id: str) -> Payment:
                     reason="Paid after the order closed",
                 )
     return Payment.objects.get(pk=payment_id)
+
+
+def _capture(provider_name: str, provider_payment_id: str) -> None:
+    """Best-effort capture of a payment accepted while "authorized" (a refund captures it too)."""
+    provider = provider_named(provider_name)
+    if provider is None:
+        return
+    try:
+        provider.capture_if_authorized(provider_payment_id)
+    except Exception:
+        logger.exception("Could not capture the payment", extra={"payment": provider_payment_id})
 
 
 def mark_failed(payment_id: uuid.UUID, reason: str | None) -> Payment:

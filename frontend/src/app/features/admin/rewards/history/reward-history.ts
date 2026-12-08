@@ -12,7 +12,6 @@ import { ListToolbar } from '../../../../shared/components/list-toolbar/list-too
 import { datesSection, filteredList, optionsSection } from '../../../../shared/list/filtered-list';
 import { REWARD_TYPE_LABEL, RewardClaim } from '../../../../core/models/rewards.models';
 
-/** Reward distribution history: every welcome, birthday and campaign reward given. */
 @Component({
   selector: 'bb-reward-history',
   imports: [ListToolbar, ListEmpty, PageHeader, DataTable, BbEmpty],
@@ -45,7 +44,8 @@ export class RewardHistoryPage {
     {
       label: 'State',
       align: 'center',
-      badge: (r) => (r.status === 'ISSUED' ? { label: 'Paid', tone: 'good' } : { label: 'Paying', tone: 'warn' }),
+      badge: (r) =>
+        r.status === 'ISSUED' ? { label: 'Paid', tone: 'good' } : { label: 'Paying', tone: 'warn' },
     },
   ];
 }

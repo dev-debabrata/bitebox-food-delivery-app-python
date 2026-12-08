@@ -1,4 +1,10 @@
-import { ListHandle, listPage, page, settle, verifyHttp } from '../../../shared/list/list-page.testing';
+import {
+  ListHandle,
+  listPage,
+  page,
+  settle,
+  verifyHttp,
+} from '../../../shared/list/list-page.testing';
 import { AdminPayments } from './admin-payments';
 
 const payment = {
@@ -20,7 +26,8 @@ describe('AdminPayments', () => {
   it("sends the panel's filters as comma lists and the dates as instants", async () => {
     const { fixture, http, applyFilters, text } = await listPage(AdminPayments, '/admin/payments');
     await settle();
-    for (const req of http.match((r) => r.url.endsWith('/admin/payments'))) req.flush(page([payment]));
+    for (const req of http.match((r) => r.url.endsWith('/admin/payments')))
+      req.flush(page([payment]));
     await fixture.whenStable();
     expect(text()).toContain('BB-FICT-000001');
     expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(1);

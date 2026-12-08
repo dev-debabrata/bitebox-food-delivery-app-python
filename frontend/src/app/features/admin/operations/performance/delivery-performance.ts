@@ -12,7 +12,6 @@ import { formatDistance } from '../../../../shared/pipes/money.pipes';
 
 const minutes = (n: number | null | undefined) => (n == null ? '–' : `${n} min`);
 
-/** Operations reports: how fast orders get cooked and delivered, by day and by rider. */
 @Component({
   selector: 'bb-delivery-performance',
   imports: [IconComponent, NP_FORM_FIELDS, PageHeader, StatTile, DailyChart, DataTable],

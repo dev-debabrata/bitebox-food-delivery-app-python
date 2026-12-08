@@ -1,4 +1,7 @@
-<bb-page-header title="Ledger" subtitle="Every delivered order, payout and refund after delivery, as balanced double-entry rows.">
+<bb-page-header
+  title="Ledger"
+  subtitle="Every delivered order, payout and refund after delivery, as balanced double-entry rows."
+>
   <np-button
     severity="primary"
     variant="outlined"
@@ -11,8 +14,16 @@
 
 @if (list.data(); as d) {
   <p class="check" [class.bad]="!d.balanced" role="status">
-    <np-icon [name]="d.balanced ? 'circle-check' : 'triangle-alert'" class="mat-icon" matButtonIcon />
-    {{ d.balanced ? 'Balanced: every entry group sums to zero.' : d.unbalancedGroups + ' entry groups do not balance. Contact engineering.' }}
+    <np-icon
+      [name]="d.balanced ? 'circle-check' : 'triangle-alert'"
+      class="mat-icon"
+      matButtonIcon
+    />
+    {{
+      d.balanced
+        ? 'Balanced: every entry group sums to zero.'
+        : d.unbalancedGroups + ' entry groups do not balance. Contact engineering.'
+    }}
   </p>
 
   <section class="accounts" aria-label="Balances">

@@ -18,6 +18,7 @@ from apps.accounts.tests.test_auth import register, token_of
 from apps.notifications.senders import sms_outbox
 from apps.restaurants.tests.test_catalog import PNG
 from apps.uploads.storage import use_image_storage
+from tests.factories import user
 
 pytestmark = pytest.mark.django_db
 PHONE = "9876543210"
@@ -85,6 +86,24 @@ def test_the_number_matches_however_it_was_typed(api: APIClient) -> None:
     signed_up(api)  # stored as 9876543210
     request_code("+919876543210")
     assert code_login(last_code(), "+919876543210").status_code == 200
+
+
+def test_one_number_belongs_to_one_account_whatever_its_form(api: APIClient) -> None:
+    signed_up(api)  # stored as 9876543210
+    taken, _ = register(APIClient(), phone="+919876543210")
+    assert taken.status_code == 409  # the same number, written differently
+    other, _ = signed_up(APIClient(), phone="9123456780")
+    moved = other.patch("/api/v1/auth/me", {"phone": "919876543210"}, format="json")
+    assert moved.status_code == 409
+
+
+def test_phone_sign_in_never_guesses_between_two_accounts(api: APIClient) -> None:
+    signed_up(api)  # 9876543210
+    user(phone="+919876543210")  # an old duplicate, saved before numbers were compared by form
+    res = request_code()
+    assert res.status_code == 200  # the usual answer, but no code: they sign in with their email
+    assert sms_outbox == []
+    assert code_login("123456").status_code in (400, 401)
 
 
 def test_unknown_numbers_get_the_same_answer_but_no_text() -> None:

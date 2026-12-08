@@ -10,17 +10,9 @@ import { NP_FORM_FIELDS } from '../../../../shared/forms/np-form-fields';
 import { periodReport } from '../../../../shared/list/period-report';
 import { formatPaise } from '../../../../shared/pipes/money.pipes';
 
-/** Commission rates and what they earned per restaurant over the period. */
 @Component({
   selector: 'bb-commission',
-  imports: [
-    DataTable,
-    IconComponent,
-    NP_FORM_FIELDS,
-    PageHeader,
-    StatTile,
-    CommissionRates,
-  ],
+  imports: [DataTable, IconComponent, NP_FORM_FIELDS, PageHeader, StatTile, CommissionRates],
   templateUrl: './commission.html',
   styleUrl: './commission.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

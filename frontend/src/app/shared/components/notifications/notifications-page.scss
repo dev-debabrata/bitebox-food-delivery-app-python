@@ -26,6 +26,18 @@
   margin: var(--bb-space-3) var(--bb-space-4);
 }
 
+// Days, then one row per notification: a coloured icon, the title and time, the text, a tag.
+.day {
+  margin: 0;
+  padding: var(--bb-space-2) var(--bb-space-4);
+  background: var(--bb-surface-alt);
+  color: var(--bb-ink-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .rows {
   list-style: none;
   margin: 0;
@@ -37,6 +49,7 @@
 }
 
 .row {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: flex-start;
@@ -54,9 +67,15 @@
     background: var(--bb-surface-alt);
   }
 
+  // Unread: a bar on the left and a bold title, not a coloured row.
   &.unread {
-    background: color-mix(in srgb, var(--bb-amber-100) 55%, transparent);
-
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 3px;
+      background: var(--bb-plum);
+    }
     .title {
       font-weight: 700;
     }
@@ -69,44 +88,91 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
-  background: var(--bb-amber-100);
-  color: var(--bb-plum);
+  border-radius: 12px;
+  --bb-icon-size: 20px;
 }
 
 .text {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 2px;
 }
 
-.title {
-  font-weight: 600;
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--bb-space-3);
 }
 
-.body {
-  font-size: 0.92rem;
-  line-height: 1.45;
+.title {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .time {
-  font-size: 0.8rem;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--bb-ink-muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 .dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  margin-top: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--bb-danger-solid);
+}
+
+.body {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--bb-ink-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.tag {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
 .chev {
   flex: none;
   align-self: center;
   color: var(--bb-ink-muted);
+  --bb-icon-size: 18px;
+}
+
+// Category colours (shared by the icon and the tag).
+.tone-info {
+  background: var(--bb-info-bg);
+  color: var(--bb-info-ink);
+}
+.tone-success {
+  background: var(--bb-success-bg);
+  color: var(--bb-success);
+}
+.tone-warning {
+  background: var(--bb-warning-bg);
+  color: var(--bb-warning-ink);
+}
+.tone-teal {
+  background: var(--bb-teal-bg);
+  color: var(--bb-teal-ink);
+}
+.tone-plum {
+  background: var(--bb-plum-100);
+  color: var(--bb-plum);
 }

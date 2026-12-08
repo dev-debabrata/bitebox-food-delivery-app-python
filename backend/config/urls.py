@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.urls import URLPattern, URLResolver, include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
@@ -36,10 +37,17 @@ api_v1: list[URLPattern | URLResolver] = [
 urlpatterns = [
     path("api/v1/", include(api_v1)),
     path("uploads/images/<str:name>", serve_image),
-    path("api/docs.json", SpectacularAPIView.as_view(), name="openapi-schema"),
-    path("api/docs", SpectacularSwaggerView.as_view(url_name="openapi-schema"), name="swagger-ui"),
-    # Unknown API paths get the JSON envelope, not Django's HTML page.
-    re_path(r"^api/", route_not_found),
 ]
+# Swagger and the OpenAPI document map every endpoint (admin ones too): served in development, off
+# in production unless API_DOCS_PUBLIC is set (they would otherwise be public: no sign-in needed).
+if settings.API_DOCS_PUBLIC:
+    urlpatterns += [
+        path("api/docs.json", SpectacularAPIView.as_view(), name="openapi-schema"),
+        path(
+            "api/docs", SpectacularSwaggerView.as_view(url_name="openapi-schema"), name="swagger-ui"
+        ),
+    ]
+# Unknown API paths get the JSON envelope, not Django's HTML page.
+urlpatterns += [re_path(r"^api/", route_not_found)]
 
 handler500 = "common.exceptions.server_error"

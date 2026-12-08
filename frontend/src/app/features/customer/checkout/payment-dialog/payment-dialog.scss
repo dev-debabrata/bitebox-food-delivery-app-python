@@ -29,7 +29,7 @@
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 
-  &:hover,
+  &:not(:disabled):hover,
   &:focus-visible {
     border-color: var(--bb-plum);
     box-shadow: var(--bb-shadow-sm);
@@ -39,6 +39,26 @@
     flex: none;
     border-radius: 14px;
   }
+
+  // Paused methods: still listed, greyed out and not clickable.
+  &:disabled {
+    background: var(--bb-surface-alt);
+    cursor: not-allowed;
+
+    > img,
+    .text,
+    .brands {
+      opacity: 0.45;
+      filter: grayscale(1);
+    }
+  }
+}
+
+.unavailable {
+  flex: none;
+  color: var(--bb-ink-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .text {

@@ -112,14 +112,9 @@ export const kycStatusBadge = (status: KycState) => ({
 });
 
 /** The profile's "KYC & bank" tab badge: nothing once verified. */
-export const kycBadge = (status: KycState | undefined) => (status && status !== 'verified' ? KYC_META[status].label : undefined);
+export const kycBadge = (status: KycState | undefined) =>
+  status && status !== 'verified' ? KYC_META[status].label : undefined;
 
-/**
- * `change(restaurant, action, stale?)`: asks (with a reason when the action needs one, shown to the
- * owner), then sets the restaurant's status and says how it went. Emits the updated restaurant;
- * nothing if cancelled or it failed (a 409, someone else changed it first, also calls `stale`).
- * Call in an injection context (the Restaurants list and a restaurant's page).
- */
 export function restaurantStatusChanger() {
   const dialog = inject(BbDialog);
   const api = inject(AdminCatalogService);
@@ -137,7 +132,11 @@ export function restaurantStatusChanger() {
       '460px',
     ).pipe(
       switchMap((result) =>
-        api.setRestaurantStatus(r.id, action.status, typeof result === 'string' ? result : undefined),
+        api.setRestaurantStatus(
+          r.id,
+          action.status,
+          typeof result === 'string' ? result : undefined,
+        ),
       ),
       tap((updated) => notify.success(`${updated.name} is now ${updated.status}`)),
       catchError((err: unknown) => {

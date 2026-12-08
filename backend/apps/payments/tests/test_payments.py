@@ -49,6 +49,7 @@ class FakeRazorpay:
         self.payment: dict[str, Any] | None = None
         self.order_items: list[dict[str, Any]] = []
         self.refunds: list[tuple[str, int]] = []
+        self.captures: list[tuple[str, int]] = []
         self.refund_state = "processed"
         self.fail_refunds = False
 
@@ -61,7 +62,17 @@ class FakeRazorpay:
     def order_payments(self, order_id: str) -> list[dict[str, Any]]:
         return self.order_items
 
+    def capture(self, payment_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        self.captures.append((payment_id, body["amount"]))
+        if self.payment:
+            self.payment = {**self.payment, "status": "captured"}
+        return {"id": payment_id, "status": "captured"}
+
     def refund(self, payment_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        if (self.payment or {}).get("status") == "authorized":
+            raise OSError("The payment has not been captured")  # as Razorpay refuses it
+        if body.get("speed") != "normal":  # accounts without instant refunds refuse the default
+            raise OSError("invalid request sent")
         if self.fail_refunds:
             raise OSError("gateway down")
         self.refunds.append((payment_id, body["amount"]))
@@ -372,6 +383,25 @@ def test_refunds_through_the_gateway_when_a_paid_order_is_cancelled(
         )
     assert res.status_code == 200
     assert gateway.refunds == [("pay_TEST3", amount)]
+    assert w.payment(order_id).status == "refunded"
+
+
+def test_an_only_authorized_payment_is_captured_so_it_settles_and_can_be_refunded(
+    w: Shop, gateway: FakeRazorpay, django_capture_on_commit_callbacks: Commits
+) -> None:
+    placed = w.place_online()
+    order_id, amount = placed["order"]["id"], placed["checkout"]["amountPaise"]
+    gateway.payment = {"status": "authorized", "amount": amount, "order_id": "order_TEST123"}
+    with django_capture_on_commit_callbacks(execute=True):
+        confirm(w, order_id, "pay_AUTH", sign(KEY_SECRET, "order_TEST123|pay_AUTH"))
+    assert gateway.captures == [("pay_AUTH", amount)]  # captured once it counts as paid
+
+    gateway.payment["status"] = "authorized"  # say the capture never happened (gateway down)
+    with django_capture_on_commit_callbacks(execute=True):
+        admin().post(
+            f"/api/v1/admin/orders/{order_id}/cancel", {"reason": "Customer request"}, format="json"
+        )
+    assert gateway.refunds == [("pay_AUTH", amount)]  # captured first, then refunded
     assert w.payment(order_id).status == "refunded"
 
 

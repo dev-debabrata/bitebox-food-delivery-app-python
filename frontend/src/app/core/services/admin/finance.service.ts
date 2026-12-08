@@ -37,20 +37,24 @@ export class FinanceService {
   commission = (days: number) => this.get<Commission>('commission', { days });
   transaction = (id: string) =>
     this.get<{ transaction: Transaction }>(`transactions/${id}`).pipe(map((d) => d.transaction));
-  /** The refund queue: state, restaurant, updatedFrom/updatedTo, search; `facets: 1` adds the counts. */
   refunds = (query: ListQuery) => this.get<Faceted<RefundRow>>('refunds', query);
 
   due = (type: PayoutType) =>
     this.get<{ items: PayoutDue[] }>('payouts/due', { type }).pipe(map((d) => d.items));
-  /**
-   * Payout history: type, status, restaurant, rider (riders' user ids), createdFrom/createdTo and
-   * search; `facets: 1` adds the counts.
-   */
   payouts = (query: ListQuery) => this.get<Faceted<Payout>>('payouts', query);
   createPayout = (type: PayoutType, payeeId: string, note?: string) =>
     this.post<{ payout: Payout }>('payouts', { type, payeeId, note }).pipe(map((d) => d.payout));
-  markPaid = (id: string, reference: string) =>
-    this.post<{ payout: Payout }>(`payouts/${id}/paid`, { reference }).pipe(map((d) => d.payout));
+  /** With a receipt (image or PDF of the transfer) the request is a form upload. */
+  markPaid = (id: string, reference: string, receipt?: File | null) => {
+    const form = new FormData();
+    form.append('reference', reference);
+    if (receipt) form.append('receipt', receipt);
+    const body = receipt ? form : { reference };
+    return this.post<{ payout: Payout }>(`payouts/${id}/paid`, body).pipe(map((d) => d.payout));
+  };
+  /** The transfer receipt, opened in a new tab (fetched with the access token: it is private). */
+  receipt = (id: string) =>
+    this.files.open(`${this.url}/payouts/${encodeURIComponent(id)}/receipt`);
   cancelPayout = (id: string, note?: string) =>
     this.post<{ payout: Payout }>(`payouts/${id}/cancel`, { note }).pipe(map((d) => d.payout));
 

@@ -18,6 +18,7 @@ from apps.accounts.models import User, UserStatus
 from apps.notifications.services import admins_with, notify, notify_admins
 from apps.orders.models import Order
 from apps.rbac.roles import ADMIN_ROLES, Permission, Role, has_permission
+from apps.realtime.events import emit_ticket_updated
 from common.api import ApiError
 from common.filters import Facet, any_of, apply_facets, days_between, text_search, with_facets
 from common.pagination import Page, paginate
@@ -288,6 +289,7 @@ def create(user: User, data: dict[str, Any]) -> dict[str, Any]:
         )
         _message(ticket, user, data["message"])
         _event(ticket, user, "created").save()
+        emit_ticket_updated(ticket, requester=False)
     notify_admins(
         Permission.SUPPORT_MANAGE,
         type="support.new",
@@ -351,6 +353,7 @@ def reply_mine(user: User, ticket_id: uuid.UUID, body: str) -> dict[str, Any]:
             ticket.status = target
         ticket.last_activity_at = timezone.now()
         ticket.save(update_fields=["status", "last_activity_at", "updated_at"])
+        emit_ticket_updated(ticket)
     payload = {
         "type": "support.reply",
         "title": f"New reply on {ticket.number}",
@@ -521,6 +524,7 @@ def update(staff: User, ticket_id: uuid.UUID, data: dict[str, Any]) -> dict[str,
         _save_events(events)
         ticket.last_activity_at = now
         ticket.save()
+        emit_ticket_updated(ticket)
     if assigned_to is not None:
         notify(
             assigned_to.pk,
@@ -561,6 +565,7 @@ def add_message(
             ticket.assignee = staff  # whoever answers first owns it
         ticket.last_activity_at = timezone.now()
         ticket.save()
+        emit_ticket_updated(ticket, requester=not internal)
     if not internal:
         notify(
             ticket.raised_by_id,
@@ -580,6 +585,7 @@ def escalate_to_finance(staff: User, ticket_id: uuid.UUID, note: str) -> dict[st
         _message(ticket, staff, f"Escalated to finance: {note}", internal=True)
         ticket.last_activity_at = timezone.now()
         ticket.save(update_fields=["last_activity_at", "updated_at"])
+        emit_ticket_updated(ticket, requester=False)
     prefix = f"Order {ticket.order_number}: " if ticket.order_number else ""
     notify_admins(
         Permission.REFUNDS_MANAGE,

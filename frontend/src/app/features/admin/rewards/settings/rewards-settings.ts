@@ -19,7 +19,6 @@ import {
 } from '../../../../core/models/rewards.models';
 import { rupeesToPaise } from '../../../../shared/pipes/money.pipes';
 
-/** Number inputs can be empty while editing. */
 type Editable<T> = {
   [K in keyof T]: T[K] extends number
     ? number | null
@@ -30,10 +29,8 @@ type Editable<T> = {
         : T[K];
 };
 type Settings = Omit<RewardConfiguration, 'version' | 'updatedAt' | 'updatedBy' | 'timezone'>;
-/** The editable copy of the settings: money in rupees, payment methods as two switches. */
 type Model = Editable<Settings> & { redemption: { cod: boolean; online: boolean } };
 
-/** Settings that hold money: paise in the API, rupees in the form. */
 const MONEY_PATHS = [
   ['earning', 'order', 'unitPaise'],
   ['earning', 'order', 'minOrderPaise'],
@@ -44,24 +41,38 @@ const MONEY_PATHS = [
 
 function convertMoney(target: object, convert: (value: number) => number): void {
   for (const path of MONEY_PATHS) {
-    const parent = path.slice(0, -1).reduce((o: Record<string, unknown>, k) => o[k] as Record<string, unknown>, target as Record<string, unknown>);
+    const parent = path
+      .slice(0, -1)
+      .reduce(
+        (o: Record<string, unknown>, k) => o[k] as Record<string, unknown>,
+        target as Record<string, unknown>,
+      );
     const key = path[path.length - 1];
     parent[key] = convert(Number(parent[key] ?? 0));
   }
 }
 
 function toModel(config: RewardConfiguration): Model {
-  const { version: _v, updatedAt: _u, updatedBy: _b, timezone: _t, ...settings } = structuredClone(config);
+  const {
+    version: _v,
+    updatedAt: _u,
+    updatedBy: _b,
+    timezone: _t,
+    ...settings
+  } = structuredClone(config);
   convertMoney(settings, (paise) => paise / 100);
   const methods = settings.redemption.paymentMethods;
   return {
     ...settings,
-    redemption: { ...settings.redemption, cod: methods.includes('cod'), online: methods.includes('online') },
+    redemption: {
+      ...settings.redemption,
+      cod: methods.includes('cod'),
+      online: methods.includes('online'),
+    },
   };
 }
 
 function toPatch(model: Model): RewardConfigurationPatch {
-  // Empty number inputs are sent as 0 (the server validates every range).
   const settings: Model = JSON.parse(JSON.stringify(model), (_k, v) => (v === null ? 0 : v));
   convertMoney(settings, rupeesToPaise);
   const { cod, online, ...redemption } = settings.redemption;
@@ -69,18 +80,26 @@ function toPatch(model: Model): RewardConfigurationPatch {
     ...(settings as RewardConfigurationPatch),
     redemption: {
       ...(redemption as RewardConfiguration['redemption']),
-      paymentMethods: [...(cod ? (['cod'] as const) : []), ...(online ? (['online'] as const) : [])],
+      paymentMethods: [
+        ...(cod ? (['cod'] as const) : []),
+        ...(online ? (['online'] as const) : []),
+      ],
     },
   };
 }
 
 const REWARD_MAX = 1_000_000;
-/** Shape-only stand-in until the real settings load. */
 const PLACEHOLDER: RewardConfiguration = {
   version: 0,
   coinsEnabled: false,
   earning: {
-    order: { enabled: false, coinsPerUnit: 0, unitPaise: 100, minOrderPaise: 0, maxCoinsPerOrder: 0 },
+    order: {
+      enabled: false,
+      coinsPerUnit: 0,
+      unitPaise: 100,
+      minOrderPaise: 0,
+      maxCoinsPerOrder: 0,
+    },
     review: { enabled: false, coins: 0, minCommentLength: 0 },
   },
   redemption: {
@@ -109,10 +128,17 @@ const PLACEHOLDER: RewardConfiguration = {
 };
 const RUPEES_MAX = 1_000_000;
 
-/** Coins configuration: earning, redemption, expiry, referral, birthday and welcome rules. */
 @Component({
   selector: 'bb-rewards-settings',
-  imports: [DatePipe, FormRoot, NP_FORM_FIELDS, ToggleComponent, ButtonComponent, IconComponent, PageHeader],
+  imports: [
+    DatePipe,
+    FormRoot,
+    NP_FORM_FIELDS,
+    ToggleComponent,
+    ButtonComponent,
+    IconComponent,
+    PageHeader,
+  ],
   templateUrl: './rewards-settings.html',
   styleUrl: './rewards-settings.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -131,7 +157,6 @@ export class RewardsSettingsPage {
   protected readonly loaded = signal<RewardConfiguration | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly saveError = signal<string | null>(null);
-  /** Replaced with the real settings on load; the form stays hidden until then. */
   protected readonly model = signal<Model>(toModel(PLACEHOLDER));
 
   protected readonly form = form(
@@ -182,7 +207,8 @@ export class RewardsSettingsPage {
     this.loadError.set(null);
     this.api.configuration().subscribe({
       next: (c) => this.reset(c),
-      error: (err: unknown) => this.loadError.set(errorMessage(err, 'Could not load the reward settings.')),
+      error: (err: unknown) =>
+        this.loadError.set(errorMessage(err, 'Could not load the reward settings.')),
     });
   }
 
@@ -196,7 +222,9 @@ export class RewardsSettingsPage {
     if (!current) return undefined;
     this.saveError.set(null);
     try {
-      const saved = await firstValueFrom(this.api.saveConfiguration(current.version, toPatch(this.model())));
+      const saved = await firstValueFrom(
+        this.api.saveConfiguration(current.version, toPatch(this.model())),
+      );
       this.notify.success('Reward settings saved');
       this.reset(saved);
       return undefined;

@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent, IconComponent, SelectOption } from 'nexprime';
 import { filter } from 'rxjs';
-import { AdminCouponService } from '../../../core/services/checkout-api.service';
+import { AdminCouponService } from '../../../core/services/admin/admin-coupons.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { confirmed } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import {
@@ -32,7 +32,6 @@ import { dateText } from '../../../shared/utils/dates';
 import { formatCount } from '../../../shared/utils/numbers';
 import { CouponFormDialog } from './coupon-form-dialog/coupon-form-dialog';
 
-/** Platform coupons and restaurant offers: totals, a filterable list and the row actions. */
 @Component({
   selector: 'bb-admin-coupons',
   imports: [
@@ -60,7 +59,6 @@ export class AdminCoupons {
   protected readonly formatCount = formatCount;
 
   private readonly stats = rxResource({ stream: () => this.service.analytics() });
-  /** Hidden while loading or after an error. */
   protected readonly totals = computed(() => loaded(this.stats));
 
   protected readonly sortOptions: SelectOption[] = [
@@ -71,7 +69,6 @@ export class AdminCoupons {
     { value: 'code', label: 'Code A–Z' },
   ];
 
-  /** Names of the restaurants on this page, for a chip whose counts haven't loaded. */
   private readonly restaurantNames = computed(
     () =>
       new Map(
@@ -96,9 +93,7 @@ export class AdminCoupons {
       existing: 'Returning customers',
     }),
     DISCOUNT_TYPE_SECTION,
-    // From the API's counts, with their names.
     optionsSection('restaurant', 'Restaurant', (id) => this.restaurantNames().get(id) ?? id),
-    // Coupons valid at some time in the range (`from` / `to` as instants).
     datesSection('valid', 'Valid between', ['from', 'to']),
   ];
 

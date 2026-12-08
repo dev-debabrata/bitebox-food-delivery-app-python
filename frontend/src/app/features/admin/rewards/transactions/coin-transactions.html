@@ -1,4 +1,7 @@
-<bb-page-header title="Coin transactions" subtitle="Every coin earned, held, spent, expired or reversed. Rows are never edited or deleted." />
+<bb-page-header
+  title="Coin transactions"
+  subtitle="Every coin earned, held, spent, expired or reversed. Rows are never edited or deleted."
+/>
 
 <bb-list-toolbar
   [list]="transactions"
@@ -21,13 +24,22 @@
       <span class="sub note">Note: {{ t.note }}</span>
     }
     @if (t.shortfall) {
-      <span class="sub warn">{{ t.shortfall }} of {{ t.requestedCoins }} could not be collected</span>
+      <span class="sub warn"
+        >{{ t.shortfall }} of {{ t.requestedCoins }} could not be collected</span
+      >
     }
   </ng-template>
   <ng-template [bbCellOf]="list" bbCell="change" let-t>
-    <span class="change" [class.up]="t.availableChange > 0" [class.down]="t.availableChange < 0">{{ coinChange(t) }}</span>
+    <span class="change" [class.up]="t.availableChange > 0" [class.down]="t.availableChange < 0">{{
+      coinChange(t)
+    }}</span>
   </ng-template>
   <ng-template bbEmpty>
-    <bb-list-empty [list]="transactions" icon="coins" title="No transactions match" message="Try other filters." />
+    <bb-list-empty
+      [list]="transactions"
+      icon="coins"
+      title="No transactions match"
+      message="Try other filters."
+    />
   </ng-template>
 </bb-data-table>

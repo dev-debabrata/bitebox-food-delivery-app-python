@@ -19,23 +19,12 @@ import { RiderGps } from './rider-gps.service';
 
 const POLL_MS = 30_000;
 
-/**
- * How long this request has left, by this device's clock. The server's expiry is used unless this
- * device's clock makes it impossible (already past, or longer than the whole window, i.e. the phone
- * clock is wrong); then the full window is assumed, since the server only sends live requests.
- */
 export function offerTimeLeftMs(order: RiderOrder, now = Date.now()): number {
   const windowMs = (order.offerWindowSeconds || 90) * 1000;
   const left = order.offerExpiresAt ? new Date(order.offerExpiresAt).getTime() - now : NaN;
   return left > 0 && left <= windowMs + 5_000 ? left : windowMs;
 }
 
-/**
- * The rider's dashboard state for the whole delivery panel (provided by `DeliveryLayout`), so
- * every rider page reads one copy: one live refresh, GPS shared for as long as the rider is online,
- * and a new delivery request announced and shown as a popup on whichever rider page is open (once
- * per request, with a countdown that keeps running across page changes).
- */
 @Injectable()
 export class RiderSession {
   private readonly rider = inject(RiderService);
@@ -53,7 +42,6 @@ export class RiderSession {
   readonly offer = computed(() => this.data()?.offer ?? null);
   readonly active = computed(() => this.data()?.activeOrder ?? null);
 
-  /** The request on screen and when it runs out on this device (set once per request). */
   private readonly deadline = signal<{ id: string; at: number } | null>(null);
   private readonly now = signal(Date.now());
   readonly offerSecondsLeft = computed(() => {
@@ -62,7 +50,6 @@ export class RiderSession {
   });
   readonly offerProgress = computed(() => offerProgress(this.offerSecondsLeft(), this.offer()));
 
-  /** The "location detected" popup and the place name, once per online session. */
   locationShown = false;
   readonly detectedPlace = signal<string | null>(null);
 
@@ -74,7 +61,8 @@ export class RiderSession {
           return of(null);
         }),
       );
-    // Order events refresh at once; the timed poll only asks the server while the rider is online
+    // Order events (new offers too) and reconnects reload at once; the timed poll is only the
+    // fallback while the live connection is down (liveRefresh), and only while the rider is online
     // (or before the first load), so offline riders browsing their history cost nothing.
     const poll = () => (this.online() || !this.data() ? reload() : EMPTY);
     liveRefresh(poll, { pollMs: POLL_MS, debounceMs: 200 })
@@ -87,7 +75,6 @@ export class RiderSession {
       untracked(() => this.gps.update(online, delivering));
     });
 
-    // The countdown ticks while there is a request, whichever rider page is open.
     toObservable(computed(() => this.offer() !== null))
       .pipe(
         switchMap((offered) => (offered ? interval(1000) : EMPTY)),
@@ -95,7 +82,6 @@ export class RiderSession {
       )
       .subscribe(() => this.now.set(Date.now()));
 
-    // A new request: announce it and show the popup, once; close the popup once it is gone.
     effect(() => {
       const offer = this.offer();
       untracked(() => {
@@ -118,7 +104,6 @@ export class RiderSession {
     });
   }
 
-  /** The request as a popup (again, from the dashboard's "View request"); it ends with a decision. */
   openOffer(): void {
     const order = this.offer();
     if (this.offerDialog || !order || this.offerSecondsLeft() === 0) return;
@@ -147,7 +132,6 @@ export class RiderSession {
     this.data.set(d);
   }
 
-  /** Re-reads the dashboard (after a failed action); errors keep the last state. */
   refresh(): void {
     inBackground(this.rider.dashboard()).subscribe({
       next: (d) => this.apply(d),
@@ -155,7 +139,6 @@ export class RiderSession {
     });
   }
 
-  /** Sends a rider action, applies the fresh dashboard and confirms it; errors re-read it. */
   run(request: Observable<RiderDashboard>, message: string, done?: () => void): void {
     this.acting.set(true);
     request.subscribe({

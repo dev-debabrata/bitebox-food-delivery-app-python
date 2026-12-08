@@ -3,9 +3,11 @@ refund queue), invoices and statements, and partners' settlement history."""
 
 from typing import Any
 
+from django.conf import settings
 from django.http import HttpResponse
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import serializers
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -13,6 +15,7 @@ from rest_framework.views import APIView
 from apps.accounts.authentication import current_user
 from apps.accounts.serializers import JoinedListQuery
 from apps.audit.services import audited
+from apps.kyc import storage as kyc_storage
 from apps.orders.models import Order
 from apps.orders.notifications import rupees
 from apps.rbac.roles import Permission, Role
@@ -86,6 +89,20 @@ def pdf_response(result: tuple[str, bytes]) -> HttpResponse:
     response = HttpResponse(body, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{name}"'
     response["Cache-Control"] = "private, no-store"
+    return response
+
+
+def _receipt(**scope: Any) -> HttpResponse:
+    """A paid payout's transfer receipt (image or PDF), from private storage."""
+    payout = Payout.objects.filter(**scope).first()
+    data = kyc_storage.read(payout.receipt_file) if payout and payout.receipt_file else None
+    if payout is None or data is None:
+        raise ApiError.not_found("No receipt for this payout")
+    response = HttpResponse(data, content_type=payout.receipt_content_type)
+    extension = payout.receipt_file.rsplit(".", 1)[1]
+    response["Content-Disposition"] = f'inline; filename="payout-receipt.{extension}"'
+    response["Cache-Control"] = "private, no-store"
+    response["X-Content-Type-Options"] = "nosniff"
     return response
 
 
@@ -335,10 +352,20 @@ class PayoutsView(APIView):
 
 class PayoutPaidView(APIView):
     permission_classes = PAYOUTS
+    parser_classes = [JSONParser, MultiPartParser]  # multipart when a receipt is attached
 
     @extend_schema(
         tags=["Admin: finance"],
-        request=PayInput,
+        request={
+            "application/json": PayInput,
+            "multipart/form-data": {
+                "type": "object",
+                "properties": {
+                    "reference": {"type": "string"},
+                    "receipt": {"type": "string", "format": "binary"},
+                },
+            },
+        },
         responses={200: PAYOUT, **errors(409, 422)},
     )
     @audited(
@@ -349,9 +376,20 @@ class PayoutPaidView(APIView):
     def post(self, request: Request, id: str) -> Response:
         payout_id = parse_id(id)
         data = validated(PayInput, request.data)
-        payout = services.mark_payout_paid(
-            current_user(request), payout_id, data["reference"].strip()
-        )
+        upload = request.FILES.get("receipt")
+        receipt = None
+        if upload is not None:  # the transfer receipt: an image or PDF, kept private
+            if upload.size is None or upload.size > settings.MAX_DOCUMENT_BYTES:
+                raise ApiError(413, "The receipt must be 5 MB or smaller", code="LIMIT_FILE_SIZE")
+            receipt = kyc_storage.save(upload.read(), folder="payout-receipts")
+        try:
+            payout = services.mark_payout_paid(
+                current_user(request), payout_id, data["reference"].strip(), receipt
+            )
+        except Exception:
+            if receipt:
+                kyc_storage.delete(receipt[0])  # not paid after all: don't keep the file
+            raise
         return ok({"payout": payout}, message="Payout marked as paid")
 
 
@@ -377,6 +415,17 @@ class PayoutCancelView(APIView):
             {"payout": services.cancel_payout(payout_id, data.get("note"))},
             message="Payout cancelled",
         )
+
+
+class AdminPayoutReceiptView(APIView):
+    permission_classes = FINANCE
+
+    @extend_schema(
+        tags=["Admin: finance"],
+        responses={(200, "application/octet-stream"): bytes, **errors(404, 422)},
+    )
+    def get(self, request: Request, id: str) -> HttpResponse:
+        return _receipt(pk=parse_id(id))
 
 
 class AdminStatementView(APIView):
@@ -547,6 +596,18 @@ class MySettlementsView(APIView):
         type, _, scope = _partner_scope(request)
         page = Page.from_query(query, default_limit=10)
         return ok(services.settlement_history(page, type, query, **scope))
+
+
+class MyPayoutReceiptView(APIView):
+    permission_classes = PARTNERS
+
+    @extend_schema(
+        tags=["Partner finance"],
+        responses={(200, "application/octet-stream"): bytes, **errors(404, 422)},
+    )
+    def get(self, request: Request, id: str) -> HttpResponse:
+        _, scope, _ = _partner_scope(request)
+        return _receipt(pk=parse_id(id), **scope)
 
 
 class MyStatementView(APIView):

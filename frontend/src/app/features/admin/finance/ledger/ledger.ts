@@ -16,8 +16,6 @@ import { datesSection, filteredList, optionsSection } from '../../../../shared/l
 import { LedgerAccount, LedgerSummary } from '../../../../core/models/admin-roles.models';
 import { InrPipe } from '../../../../shared/pipes/money.pipes';
 
-// `sign` turns a balance into its natural reading: the ledger stores money held for others (and
-// money paid out) as credits, i.e. negative, but the tiles show what is owed or paid as positive.
 const ACCOUNT: Record<LedgerAccount, { label: string; hint: string; sign: 1 | -1 }> = {
   customer_payments: {
     label: 'Customer payments',
@@ -43,10 +41,6 @@ const ACCOUNT: Record<LedgerAccount, { label: string; hint: string; sign: 1 | -1
   payouts: { label: 'Paid out', hint: 'Transfers to restaurants and riders', sign: -1 },
 };
 
-/**
- * The finance ledger: every delivered order, payout and refund after delivery as balanced
- * double-entry rows. Tiles show each balance in its natural direction; entries keep their signs.
- */
 @Component({
   selector: 'bb-ledger',
   imports: [
@@ -80,7 +74,6 @@ export class LedgerPage {
     datesSection('created', 'Date'),
   ];
 
-  /** The entries follow the filters; the balances above them are always the whole ledger. */
   protected readonly entries = filteredList((query) => this.api.ledger(query), {
     errorText: 'Could not load the ledger.',
   });

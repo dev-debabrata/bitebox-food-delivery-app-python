@@ -23,6 +23,7 @@ urlpatterns = [
     path("admin/finance/payouts/<str:id>/paid", views.PayoutPaidView.as_view()),
     path("admin/finance/payouts/<str:id>/cancel", views.PayoutCancelView.as_view()),
     path("admin/finance/payouts/<str:id>/statement", views.AdminStatementView.as_view()),
+    path("admin/finance/payouts/<str:id>/receipt", views.AdminPayoutReceiptView.as_view()),
     path("admin/finance/ledger", views.LedgerView.as_view()),
     path("admin/finance/settlements.csv", views.SettlementsCsvView.as_view()),
     path("admin/orders/<str:id>/invoice", views.AdminOrderInvoiceView.as_view()),
@@ -35,12 +36,20 @@ urlpatterns = [
         views.MyStatementView.as_view(permission_classes=RESTAURANT),
     ),
     path(
+        "my/restaurant/payouts/<str:id>/receipt",
+        views.MyPayoutReceiptView.as_view(permission_classes=RESTAURANT),
+    ),
+    path(
         "my/restaurant/settlements", views.MySettlementsView.as_view(permission_classes=RESTAURANT)
     ),
     path("delivery/payouts", views.MyPayoutsView.as_view(permission_classes=RIDER)),
     path(
         "delivery/payouts/<str:id>/statement",
         views.MyStatementView.as_view(permission_classes=RIDER),
+    ),
+    path(
+        "delivery/payouts/<str:id>/receipt",
+        views.MyPayoutReceiptView.as_view(permission_classes=RIDER),
     ),
     path("delivery/settlements", views.MySettlementsView.as_view(permission_classes=RIDER)),
 ]

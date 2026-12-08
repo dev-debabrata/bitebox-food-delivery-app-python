@@ -6,7 +6,9 @@
   @if (error(); as message) {
     <div class="bb-alert error" role="alert">
       <np-icon name="circle-alert" class="mat-icon" matButtonIcon />
-      <span>{{ message }} <button class="bb-link-button" (click)="ticket.reload()">Retry</button></span>
+      <span
+        >{{ message }} <button class="bb-link-button" (click)="ticket.reload()">Retry</button></span
+      >
     </div>
   } @else if (ticket.hasValue()) {
     @let t = ticket.value();
@@ -19,44 +21,48 @@
         }
       </p>
       <span class="bb-badge tone-{{ statusTone[t.status] }}">
-        {{ t.status === 'waiting_for_response' ? 'Waiting for your reply' : statusLabel[t.status] }}
+        {{ statusLabel[t.status] }}
       </span>
     </header>
 
-    <ol class="bb-thread" aria-label="Conversation">
-      @for (m of t.messages; track m.id) {
-        <li [class.support]="m.fromSupport">
-          <div class="meta">
-            <strong>{{ m.fromSupport ? m.authorName : 'You' }}</strong>
-            <time class="bb-muted">{{ m.at | date: 'd MMM, h:mm a' }}</time>
-          </div>
-          <p class="body">{{ m.body }}</p>
-        </li>
-      }
-    </ol>
-
-    @if (t.status === 'closed') {
-      <p class="bb-alert info">
-        <np-icon name="info" class="mat-icon" matButtonIcon />
-        <span>This ticket is closed. <a [routerLink]="base.path()">Open a new ticket</a> if you still need help.</span>
-      </p>
-    } @else {
-      <form [formRoot]="replyForm" class="bb-card reply">
-        <div class="bb-field">
-          <np-textarea [formField]="replyForm.body" label="Your reply" rows="4" autoResize />
-          <bb-field-error [field]="replyForm.body" />
-        </div>
+    <bb-chat-panel [messages]="chat()">
+      @if (t.status === 'closed') {
+        <p class="bb-alert info">
+          <np-icon name="info" class="mat-icon" matButtonIcon />
+          <span
+            >This ticket is closed. <a [routerLink]="base.path()">Open a new ticket</a> if you still
+            need help.</span
+          >
+        </p>
+      } @else {
         @if (t.status === 'resolved') {
           <p class="bb-muted hint">Marked as resolved. Replying reopens the ticket.</p>
         }
-        <div class="actions">
-          <button mat-flat-button type="submit" [disabled]="replyForm().submitting()">
+        <form
+          [formRoot]="composer.form"
+          class="bb-composer"
+          (keydown.enter)="composer.onEnter($event)"
+        >
+          <np-textarea
+            [formField]="composer.form.body"
+            label="Your reply"
+            placeholder="Type a message"
+            rows="1"
+            maxLength="2000"
+            autoResize
+          />
+          <button
+            mat-flat-button
+            type="submit"
+            class="send"
+            aria-label="Send"
+            [disabled]="!composer.canSend()"
+          >
             <np-icon name="send" class="mat-icon" matButtonIcon />
-            Send
           </button>
-        </div>
-      </form>
-    }
+        </form>
+      }
+    </bb-chat-panel>
   } @else {
     <span class="bb-skeleton block"></span>
   }

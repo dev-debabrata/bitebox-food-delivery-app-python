@@ -17,7 +17,12 @@ const dish = {
   isVeg: true,
   isAvailable: true,
   pricePaise: 24000,
-  restaurant: { id: 'r1', name: 'Saffron Courtyard', slug: 'saffron-courtyard', status: 'approved' },
+  restaurant: {
+    id: 'r1',
+    name: 'Saffron Courtyard',
+    slug: 'saffron-courtyard',
+    status: 'approved',
+  },
   category: { id: 'c1', name: 'Starters', slug: 'starters', icon: 'restaurant' },
 };
 
@@ -46,8 +51,14 @@ describe('AdminFoods', () => {
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Paneer Tikka');
 
-    const cmp = fixture.componentInstance as unknown as { foods: { panel: { set(v: FilterValue): void } } };
-    cmp.foods.panel.set({ restaurant: ['r1', 'r2'], type: ['veg'], availability: ['available', 'unavailable'] });
+    const cmp = fixture.componentInstance as unknown as {
+      foods: { panel: { set(v: FilterValue): void } };
+    };
+    cmp.foods.panel.set({
+      restaurant: ['r1', 'r2'],
+      type: ['veg'],
+      availability: ['available', 'unavailable'],
+    });
     fixture.detectChanges();
     await new Promise((r) => setTimeout(r, 350)); // filter changes reload after a short pause
     const next = http.expectOne((r) => r.url.endsWith('/admin/foods'));

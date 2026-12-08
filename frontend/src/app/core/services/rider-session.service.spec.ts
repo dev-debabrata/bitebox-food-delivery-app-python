@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Subject, of } from 'rxjs';
@@ -5,7 +6,7 @@ import { BbDialog } from '../../shared/dialog/bb-dialog';
 import { RiderDashboard, RiderOrder } from '../models/order-management.models';
 import { NotificationService } from './notification.service';
 import { RiderService } from './order-management.service';
-import { RealtimeService } from './realtime.service';
+import { OrderEvent, RealtimeService } from './realtime.service';
 import { RiderGps } from './rider-gps.service';
 import { RiderSession, offerTimeLeftMs } from './rider-session.service';
 
@@ -46,13 +47,16 @@ describe('RiderSession', () => {
   const info = vi.fn();
   const closed = new Subject<string | undefined>();
   const close = vi.fn(() => closed.next(undefined));
+  const connected = signal(false);
+  const updates = new Subject<OrderEvent>();
+  const load = vi.fn(() => dashboards);
 
   function create() {
     TestBed.configureTestingModule({
       providers: [
         RiderSession,
-        { provide: RiderService, useValue: { dashboard: () => dashboards } },
-        { provide: RealtimeService, useValue: { orderUpdates$: new Subject() } },
+        { provide: RiderService, useValue: { dashboard: load } },
+        { provide: RealtimeService, useValue: { orderUpdates$: updates, connected } },
         { provide: RiderGps, useValue: { update: vi.fn(), stop: vi.fn() } },
         { provide: NotificationService, useValue: { info, success: vi.fn(), error: vi.fn() } },
         { provide: BbDialog, useValue: { open } },
@@ -66,6 +70,31 @@ describe('RiderSession', () => {
     open.mockReset().mockReturnValue({ closed, close });
     info.mockReset();
     close.mockClear();
+    load.mockClear();
+    connected.set(false);
+  });
+
+  it('reloads on a live event even while connected, and catches up after a reconnect', () => {
+    vi.useFakeTimers();
+    create();
+    TestBed.tick();
+    const before = load.mock.calls.length;
+    connected.set(true); // first connection: nothing to catch up
+    TestBed.tick();
+    vi.advanceTimersByTime(300);
+    expect(load).toHaveBeenCalledTimes(before);
+
+    updates.next({ id: 'o1', orderNumber: 'BB-1', status: 'pending', updatedAt: '' }); // an offer
+    vi.advanceTimersByTime(300);
+    expect(load).toHaveBeenCalledTimes(before + 1);
+
+    connected.set(false);
+    TestBed.tick();
+    connected.set(true); // back: catch up once
+    TestBed.tick();
+    vi.advanceTimersByTime(300);
+    expect(load).toHaveBeenCalledTimes(before + 2);
+    vi.useRealTimers();
   });
 
   it('shows a request once, wherever the rider is, and closes it when it is gone', () => {

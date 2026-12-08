@@ -27,7 +27,6 @@ export class CartService {
   private readonly _quote = signal<CartQuote | null>(null);
   private readonly _busy = signal(false);
   readonly selectedAddressId = signal<string | null>(null);
-  /** The online channel checkout is pricing (its payment offer); null for cash. */
   readonly paymentChannel = signal<PaymentChannel | null>(null);
 
   readonly quote = this._quote.asReadonly();
@@ -58,9 +57,6 @@ export class CartService {
   refresh(): Observable<CartQuote> {
     const addressId = this.selectedAddressId();
     return this.load().pipe(
-      // A remembered address that isn't on this account (deleted, another account in this
-      // browser, reseeded data) gets a 404, and an id in an old format (a MongoDB id saved by
-      // the Node API) gets a 422: forget it and quote the default address instead.
       catchError((err: unknown) => {
         const status = (err as HttpErrorResponse).status;
         if (!addressId || (status !== 404 && status !== 422)) return throwError(() => err);

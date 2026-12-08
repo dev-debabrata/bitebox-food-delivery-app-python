@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { FormRoot, TreeValidationResult, form } from '@angular/forms/signals';
+import { FormRoot, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { IconComponent, SelectOption, ToggleComponent } from 'nexprime';
 import { Observable, firstValueFrom } from 'rxjs';
@@ -18,8 +18,13 @@ import { errorMessage, resourceError } from '../../../../shared/utils/api-error'
 import { NotificationService } from '../../../../core/services/notification.service';
 import { SupportDeskService } from '../../../../core/services/support.service';
 import { confirmed } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { chatComposer } from '../../../../shared/components/support/chat-panel/chat-composer';
+import {
+  ChatMessage,
+  ChatPanel,
+} from '../../../../shared/components/support/chat-panel/chat-panel';
+import { liveTicket } from '../../../../shared/components/support/live-ticket';
 import { shownError } from '../../../../shared/forms/form-errors';
-import { requiredText } from '../../../../shared/validators/form-rules';
 import { NP_FORM_FIELDS } from '../../../../shared/forms/np-form-fields';
 import {
   REQUESTER_LABEL,
@@ -56,6 +61,7 @@ const HISTORY_LABEL: Record<string, string> = {
     MatButtonModule,
     IconComponent,
     InrPipe,
+    ChatPanel,
   ],
   templateUrl: './support-ticket.html',
   styleUrl: './support-ticket.scss',
@@ -66,7 +72,6 @@ export class SupportTicketPage {
   private readonly dialog = inject(BbDialog);
   private readonly notify = inject(NotificationService);
 
-  /** Route parameter. */
   readonly id = input.required<string>();
 
   protected readonly statusLabel = TICKET_STATUS_LABEL;
@@ -77,16 +82,29 @@ export class SupportTicketPage {
   protected readonly requesterLabel = REQUESTER_LABEL;
   protected readonly orderStatus = ORDER_STATUS_LABEL;
   protected readonly historyLabel = (a: string) => HISTORY_LABEL[a] ?? a;
-  /** A history value is a status, a priority, an admin's name or "finance". */
   protected readonly historyValue = (to: string) =>
     TICKET_STATUS_LABEL[to as TicketStatus] ?? TICKET_PRIORITY_LABEL[to as TicketPriority] ?? to;
   protected readonly shownError = shownError;
 
-  protected readonly ticket = rxResource({
-    params: () => this.id(),
-    stream: ({ params }) => this.api.get(params),
-  });
+  /** The conversation, updated live as the requester replies. */
+  private readonly live = liveTicket(this.id, (id) => this.api.get(id));
+  protected readonly ticket = this.live.resource;
   protected readonly error = resourceError(this.ticket, 'Could not load this ticket.');
+  protected readonly chat = computed<ChatMessage[]>(() => {
+    if (!this.ticket.hasValue()) return [];
+    const t = this.ticket.value();
+    return t.messages.map((m) => ({
+      ...m,
+      mine: m.fromSupport,
+      author: m.authorName,
+      note: m.internal,
+      tag: m.internal
+        ? `Internal note · ${m.authorName}`
+        : m.fromSupport
+          ? m.authorName
+          : this.requesterLabel[t.requesterRole],
+    }));
+  });
   private readonly staffList = rxResource({ stream: () => this.api.staff() });
   protected readonly busy = signal(false);
 
@@ -104,31 +122,38 @@ export class SupportTicketPage {
     })),
   ]);
 
-  /** Status, priority and assignee, reset to the ticket's values whenever it reloads. */
-  protected readonly meta = linkedSignal(() => {
-    const t = this.ticket.hasValue() ? this.ticket.value() : null;
-    return {
-      status: (t?.status ?? 'open') as string,
-      priority: (t?.priority ?? 'medium') as string,
-      assigneeId: t?.assignee?.id ?? '',
-    };
-  });
+  /** The saved settings; a live refresh that leaves them unchanged keeps unsaved edits. */
+  private readonly savedMeta = computed(
+    () => {
+      const t = this.ticket.hasValue() ? this.ticket.value() : null;
+      return {
+        status: (t?.status ?? 'open') as string,
+        priority: (t?.priority ?? 'medium') as string,
+        assigneeId: t?.assignee?.id ?? '',
+      };
+    },
+    {
+      equal: (a, b) =>
+        a.status === b.status && a.priority === b.priority && a.assigneeId === b.assigneeId,
+    },
+  );
+  protected readonly meta = linkedSignal(() => ({ ...this.savedMeta() }));
   protected readonly metaForm = form(this.meta);
   protected readonly metaChanged = computed(() => {
     const t = this.ticket.hasValue() ? this.ticket.value() : null;
     const m = this.meta();
     return (
       !!t &&
-      (m.status !== t.status || m.priority !== t.priority || m.assigneeId !== (t.assignee?.id ?? ''))
+      (m.status !== t.status ||
+        m.priority !== t.priority ||
+        m.assigneeId !== (t.assignee?.id ?? ''))
     );
   });
 
-  protected readonly reply = signal({ body: '', internal: false });
-  protected readonly replyForm = form(
-    this.reply,
-    (path) => requiredText(path.body, 'Message', { min: 2, max: 2000 }),
-    { submission: { action: () => this.send() } },
-  );
+  protected readonly composer = chatComposer({ body: '', internal: false }, async (d) => {
+    this.live.show(await firstValueFrom(this.api.message(this.id(), d.body, d.internal)));
+    return d.internal ? 'Note added' : 'Reply sent';
+  });
 
   protected saveMeta(): void {
     if (!this.ticket.hasValue()) return;
@@ -153,25 +178,12 @@ export class SupportTicketPage {
     );
   }
 
-  private async send(): Promise<TreeValidationResult> {
-    const { body, internal } = this.reply();
-    try {
-      this.ticket.set(await firstValueFrom(this.api.message(this.id(), body.trim(), internal)));
-      this.reply.set({ body: '', internal: false });
-      this.replyForm().reset();
-      this.notify.success(internal ? 'Note added' : 'Reply sent');
-    } catch (err) {
-      this.notify.error(errorMessage(err));
-    }
-    return undefined;
-  }
-
   private run(action: Observable<TicketDetail>, done: string): void {
     this.busy.set(true);
     action.subscribe({
       next: (t) => {
         this.busy.set(false);
-        this.ticket.set(t);
+        this.live.show(t);
         this.notify.success(done);
       },
       error: (err: unknown) => {

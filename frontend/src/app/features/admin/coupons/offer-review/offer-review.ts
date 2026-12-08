@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ButtonComponent } from 'nexprime';
 import { DetailNav } from '../../../../shared/components/detail-nav/detail-nav';
-import { AdminCouponService } from '../../../../core/services/checkout-api.service';
+import { AdminCouponService } from '../../../../core/services/admin/admin-coupons.service';
 import { confirmed } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import {
   BbCell,
@@ -25,7 +25,6 @@ import { AdminCoupon } from '../../../../core/models/checkout.models';
 import { dateText } from '../../../../shared/utils/dates';
 import { openOfferView } from './offer-view-dialog/offer-view-dialog';
 
-/** The approval queue: offers restaurants submitted, approved or rejected with a reason. */
 @Component({
   selector: 'bb-offer-review',
   imports: [ButtonComponent, DetailNav, EmptyState, PageHeader, DataTable, BbCell, BbEmpty],
@@ -48,10 +47,8 @@ export class OfferReview {
   protected readonly columns: TableColumn<AdminCoupon>[] = [
     {
       label: 'Offer',
-      // Offers apply automatically, so admins know them by name rather than their internal code.
       value: offerTitle,
       strong: true,
-      // The name opens the offer in full (terms included); the table keeps it to two lines.
       run: (o) => this.view(o),
       class: 'offer',
       sub: (o) => o.name && o.description,

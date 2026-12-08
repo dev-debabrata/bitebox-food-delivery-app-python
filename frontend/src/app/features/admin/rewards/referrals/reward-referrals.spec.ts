@@ -1,4 +1,10 @@
-import { ListHandle, listPage, page, settle, verifyHttp } from '../../../../shared/list/list-page.testing';
+import {
+  ListHandle,
+  listPage,
+  page,
+  settle,
+  verifyHttp,
+} from '../../../../shared/list/list-page.testing';
 import { RewardReferralsPage } from './reward-referrals';
 
 const referral = {
@@ -17,7 +23,8 @@ const referral = {
   createdAt: '2026-10-01T04:30:00Z',
 };
 const path = '/admin/rewards/referrals';
-const referrals = (items: unknown[] = [], counts: Record<string, number> = {}) => page(items, { counts });
+const referrals = (items: unknown[] = [], counts: Record<string, number> = {}) =>
+  page(items, { counts });
 
 describe('RewardReferralsPage', () => {
   afterEach(verifyHttp);
@@ -25,7 +32,8 @@ describe('RewardReferralsPage', () => {
   async function setUp() {
     const p = await listPage(RewardReferralsPage, path);
     await settle();
-    for (const req of p.http.match((r) => r.url.endsWith(path))) req.flush(referrals([referral], { HELD: 4 }));
+    for (const req of p.http.match((r) => r.url.endsWith(path)))
+      req.flush(referrals([referral], { HELD: 4 }));
     await p.fixture.whenStable();
     return p;
   }
@@ -53,9 +61,9 @@ describe('RewardReferralsPage', () => {
 
   it('"Held for review" filters the held referrals', async () => {
     const { fixture, list } = await setUp();
-    const button = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Held for review'),
-    )!;
+    const button = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((b) => b.textContent?.includes('Held for review'))!;
     button.click();
     fixture.detectChanges();
     await settle();

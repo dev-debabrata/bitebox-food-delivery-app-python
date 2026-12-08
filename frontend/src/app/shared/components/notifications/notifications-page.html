@@ -40,31 +40,44 @@
       message="Updates about your orders and account appear here."
     />
   } @else {
-    <ul class="rows" [class.bb-dim]="list.loading()">
-      @for (n of list.data()!.items; track n.id) {
-        @let unread = isUnread(n);
-        <li>
-          <button type="button" class="row" [class.unread]="unread" (click)="open(n)">
-            <span class="icon" aria-hidden="true"
-              ><np-icon [name]="icon(n.type) | npIcon" class="mat-icon" matButtonIcon
-            /></span>
-            <span class="text">
-              <span class="title">{{ n.title }}</span>
-              @if (n.body) {
-                <span class="body">{{ n.body }}</span>
-              }
-              <span class="time">{{ n.createdAt | date: 'EEE, d MMM y · h:mm a' }}</span>
-            </span>
-            @if (unread) {
-              <span class="dot" aria-label="Unread"></span>
+    <div class="days" [class.bb-dim]="list.loading()">
+      @for (d of days(); track d.key) {
+        <section>
+          <h2 class="day">{{ d.label ?? (d.items[0].createdAt | date: 'EEE, d MMM y') }}</h2>
+          <ul class="rows">
+            @for (n of d.items; track n.id) {
+              @let unread = isUnread(n);
+              @let k = kind(n.type);
+              <li>
+                <button type="button" class="row" [class.unread]="unread" (click)="open(n)">
+                  <span class="icon tone-{{ k.tone }}" aria-hidden="true">
+                    <np-icon [name]="icon(n.type) | npIcon: 'bell'" class="mat-icon" />
+                  </span>
+                  <span class="text">
+                    <span class="top">
+                      <span class="title">{{ n.title }}</span>
+                      <span class="time">
+                        @if (unread) {
+                          <span class="dot"></span><span class="bb-sr-only">Unread · </span>
+                        }
+                        {{ n.createdAt | date: 'h:mm a' }}
+                      </span>
+                    </span>
+                    @if (n.body) {
+                      <span class="body">{{ n.body }}</span>
+                    }
+                    <span class="tag tone-{{ k.tone }}">{{ k.label }}</span>
+                  </span>
+                  @if (n.link) {
+                    <np-icon name="chevron-right" class="mat-icon chev" />
+                  }
+                </button>
+              </li>
             }
-            @if (n.link) {
-              <np-icon name="chevron-right" class="mat-icon chev" matButtonIcon />
-            }
-          </button>
-        </li>
+          </ul>
+        </section>
       }
-    </ul>
+    </div>
     <bb-pager [list]="list" [rowsOptions]="[20, 50, 100]" />
   }
 </div>

@@ -34,7 +34,6 @@ import { formatCount } from '../../../../shared/utils/numbers';
 
 type Action = 'activate' | 'pause' | 'end';
 
-/** Festival and promotional campaigns: create, schedule, pause, end and follow them. */
 @Component({
   selector: 'bb-reward-campaigns',
   imports: [ListToolbar, ButtonComponent, ListEmpty, PageHeader, DataTable, BbEmpty],
@@ -56,7 +55,7 @@ export class RewardCampaignsPage {
     optionsSection('type', 'Type', CAMPAIGN_TYPE_LABEL),
     optionsSection('trigger', 'How customers get it', { CLAIM: 'Claimed', ORDER: 'On orders' }),
     optionsSection('customerGroup', 'Customers', CUSTOMER_GROUP_LABEL),
-    datesSection('runs', 'Runs'), // campaigns running on any day of the range
+    datesSection('runs', 'Runs'),
   ];
 
   protected readonly campaigns = filteredList((query) => this.api.campaigns(query), {
@@ -80,7 +79,10 @@ export class RewardCampaignsPage {
     { label: 'Reward', value: (c) => c.rewardCoins, align: 'end' },
     {
       label: 'Status',
-      badge: (c) => ({ label: CAMPAIGN_STATUS_LABEL[c.status], tone: CAMPAIGN_STATUS_TONE[c.status] }),
+      badge: (c) => ({
+        label: CAMPAIGN_STATUS_LABEL[c.status],
+        tone: CAMPAIGN_STATUS_TONE[c.status],
+      }),
     },
     {
       label: 'Given',
@@ -122,7 +124,11 @@ export class RewardCampaignsPage {
     return moves[c.status];
   }
 
-  private readonly actionLabel: Record<Action, string> = { activate: 'Activate', pause: 'Pause', end: 'End now' };
+  private readonly actionLabel: Record<Action, string> = {
+    activate: 'Activate',
+    pause: 'Pause',
+    end: 'End now',
+  };
 
   protected open(campaign?: AdminCampaign): void {
     this.dialog

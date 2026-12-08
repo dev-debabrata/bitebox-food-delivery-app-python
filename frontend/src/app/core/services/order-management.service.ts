@@ -38,10 +38,6 @@ export class RestaurantOrdersService {
       .pipe(map((r) => r.data));
   }
 
-  /**
-   * Finished orders. Filters: status, paymentMethod (several each), placedFrom/placedTo days and
-   * search (order number or the recipient's name); `facets: 1` adds the panel's counts.
-   */
   history(query: ListQuery): Observable<RestaurantOrderHistory> {
     return this.http
       .get<ApiResponse<RestaurantOrderHistory>>(this.url, {
@@ -50,7 +46,6 @@ export class RestaurantOrdersService {
       .pipe(map((r) => r.data));
   }
 
-  /** `extra.prepMinutes`: with "confirmed", how long the food takes (the Node API ignores it). */
   setStatus(
     id: string,
     status: RestaurantAction,
@@ -158,10 +153,6 @@ export class RiderService {
       .pipe(map((r) => r.data));
   }
 
-  /**
-   * Delivered and cancelled orders. Filters: status, restaurant (several each), placedFrom/placedTo
-   * days and search (order number); `facets: 1` adds the panel's counts.
-   */
   history(query: ListQuery): Observable<Faceted<RiderOrder>> {
     return this.http
       .get<ApiResponse<Faceted<RiderOrder>>>(`${this.url}/orders/history`, {
@@ -176,11 +167,6 @@ export class AdminOrdersService {
   private readonly http = inject(HttpClient);
   private readonly api = `${environment.baseUrl}/admin`;
 
-  /**
-   * Filters: status (several, or `active` for every in-progress status), paymentMethod,
-   * paymentStatus, restaurant (several each), placedFrom/placedTo days, search, and one customer,
-   * restaurant or rider (user id for customer and rider); `facets: 1` adds the panel's counts.
-   */
   list(query: ListQuery): Observable<AdminOrderList & Pick<Faceted<Order>, 'facets'>> {
     return this.http
       .get<ApiResponse<AdminOrderList & Pick<Faceted<Order>, 'facets'>>>(`${this.api}/orders`, {
@@ -197,9 +183,7 @@ export class AdminOrdersService {
 
   cancel = (id: string, reason: string) => this.act(id, 'cancel', { reason });
   unassign = (id: string, reason?: string) => this.act(id, 'unassign', { reason });
-  /** Manual assignment of a free, online rider (Django API). */
   assign = (id: string, riderId: string) => this.act(id, 'assign', { riderId });
-  /** A new delivery code, sent to the customer (Django API). */
   resetDeliveryCode = (id: string) => this.act(id, 'delivery-code', {});
 
   private act(id: string, action: string, body: object): Observable<AdminOrder> {
@@ -233,10 +217,6 @@ export class AdminOrdersService {
       );
   }
 
-  /**
-   * Filters: verification, availability, vehicleType, zone (several each), search; the boolean
-   * `online` (free or busy) still works; `facets: 1` adds the panel's counts.
-   */
   riders(
     query: ListQuery | { online?: boolean; verification?: RiderReviewState; limit?: number },
   ): Observable<Faceted<AdminRider>> {
@@ -247,7 +227,6 @@ export class AdminOrdersService {
       .pipe(map((r) => r.data));
   }
 
-  /** A reason (shown to the rider) is required for anything but `active`. */
   setRiderStatus(
     id: string,
     status: 'active' | 'suspended',

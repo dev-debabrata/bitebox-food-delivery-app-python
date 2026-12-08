@@ -26,7 +26,12 @@
       [error]="shownError(form.title)"
     />
     <div class="bb-field">
-      <np-textarea [formField]="form.body" label="Message" rows="3" placeholder="e.g. Free dessert on orders above ₹400 this weekend." />
+      <np-textarea
+        [formField]="form.body"
+        label="Message"
+        rows="3"
+        placeholder="e.g. Free dessert on orders above ₹400 this weekend."
+      />
       <bb-field-error [field]="form.body" />
     </div>
     <np-text-input
@@ -53,7 +58,8 @@
       </div>
     </div>
     <p class="bb-muted small">
-      Looks vary by device. Customers can turn promotions off at any time from their notification settings.
+      Looks vary by device. Customers can turn promotions off at any time from their notification
+      settings.
     </p>
   </aside>
 </div>

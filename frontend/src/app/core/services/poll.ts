@@ -1,12 +1,16 @@
 import { DOCUMENT } from '@angular/common';
 import { inject } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import {
+  EMPTY,
   Observable,
   debounceTime,
+  defer,
   filter,
   fromEvent,
   map,
   merge,
+  skip,
   startWith,
   switchMap,
   timer,
@@ -34,20 +38,43 @@ export function pollWhileVisible<T>(
   );
 }
 
+/**
+ * Order events refresh at once (`when` picks which); a reconnect catches up once. The timed poll
+ * is the fallback while the live connection is down: with it up, an order-driven list needs no
+ * timer. Lists whose data no order event announces (rider availability, tickets, refunds…) pass
+ * `pollWhenLive` to keep their timer either way.
+ */
 export function liveRefresh<T>(
   request: () => Observable<T>,
   {
     pollMs,
     debounceMs = 250,
     when = () => true,
-  }: { pollMs: number; debounceMs?: number; when?: (event: OrderEvent) => boolean },
+    pollWhenLive = false,
+  }: {
+    pollMs: number;
+    debounceMs?: number;
+    when?: (event: OrderEvent) => boolean;
+    pollWhenLive?: boolean;
+  },
 ): Observable<T> {
-  return merge(
-    inject(RealtimeService).orderUpdates$.pipe(
-      filter(when),
-      debounceTime(debounceMs),
-      switchMap(() => inBackground(request())),
-    ),
-    pollWhileVisible(request, pollMs),
-  );
+  const realtime = inject(RealtimeService);
+  const reconnected = toObservable(realtime.connected).pipe(filter(Boolean), skip(1));
+  const document = inject(DOCUMENT);
+  // Per subscription: re-subscribing (e.g. a details page moving to the next id) loads again.
+  return defer(() => {
+    let loaded = false; // the first load always runs
+    const poll = () => {
+      const skipIt = loaded && !pollWhenLive && realtime.connected();
+      loaded = true;
+      return skipIt ? EMPTY : request();
+    };
+    return merge(
+      merge(realtime.orderUpdates$.pipe(filter(when)), reconnected).pipe(
+        debounceTime(debounceMs),
+        switchMap(() => inBackground(request())),
+      ),
+      pollWhileVisible(poll, pollMs, document),
+    );
+  });
 }

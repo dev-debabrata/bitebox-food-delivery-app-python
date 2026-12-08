@@ -28,6 +28,8 @@ export interface PaymentDialogData {
 export class PaymentDialog {
   protected readonly data = inject<PaymentDialogData>(BB_DIALOG_DATA);
   protected readonly ref = inject<BbDialogRef<PayWith>>(BbDialogRef);
+  /** Online payment is paused for now: only cash on delivery can be chosen (the rest show, greyed). */
+  protected readonly available = (o: PaymentOption) => o.value === 'cod';
 }
 
 export const choosePayment = (dialog: BbDialog, data: PaymentDialogData) =>

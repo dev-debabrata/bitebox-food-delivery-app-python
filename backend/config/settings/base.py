@@ -330,6 +330,11 @@ FCM_CREDENTIALS_FILE = env.str("FCM_CREDENTIALS_FILE", default="")
 PUSH_RATE_LIMIT = "30/900s"
 PROMOTION_RATE_LIMIT = "10/3600s"
 LOCATION_RATE_LIMIT = env.str("LOCATION_RATE_LIMIT", default="30/60s")
+# Rider order steps (arrived, picked up, delivered with the customer's code): a few per order, so
+# this only stops scripted guessing of delivery codes.
+RIDER_STATUS_RATE_LIMIT = env.str("RIDER_STATUS_RATE_LIMIT", default="20/60s")
+# A restaurant's "nearby riders" map refreshes every 15 s while an order waits.
+NEARBY_RIDERS_RATE_LIMIT = env.str("NEARBY_RIDERS_RATE_LIMIT", default="20/60s")
 
 # Rate-limit counters. Production uses Redis so every API instance shares them.
 CACHES: dict[str, dict[str, Any]] = {
@@ -369,6 +374,9 @@ JSON_CAMEL_CASE = {
         "ignore_fields": ("counts", "by_status", "moderation_actions"),
     }
 }
+
+# Swagger UI and the OpenAPI document (config/urls.py); production turns them off by default.
+API_DOCS_PUBLIC = env.bool("API_DOCS_PUBLIC", default=True)
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "BiteBox API",

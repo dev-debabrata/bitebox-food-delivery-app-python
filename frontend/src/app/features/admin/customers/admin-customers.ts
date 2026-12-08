@@ -15,10 +15,6 @@ import {
 import { accountStatusBadge, personColumn, statusAction, viewEditActions } from '../account-list';
 import { JOINED_SECTION, accountSorts, accountStatusSection } from '../filter-sections';
 
-/**
- * Account management → Customers: everyone who orders, with what they ordered and spent, their
- * account and verification status; search, filters and sorting run on the server.
- */
 @Component({
   selector: 'bb-admin-customers',
   imports: [IconComponent, PageHeader, ListToolbar, DataTable, BbCell],
@@ -45,7 +41,10 @@ export class AdminCustomers {
     },
     JOINED_SECTION,
   ];
-  protected readonly sortOptions = accountSorts({ orders: 'Most orders', spent: 'Highest spending' });
+  protected readonly sortOptions = accountSorts({
+    orders: 'Most orders',
+    spent: 'Highest spending',
+  });
 
   protected readonly accounts = filteredList((query) => this.api.customers(query), {
     errorText: 'Could not load customers.',
@@ -60,7 +59,6 @@ export class AdminCustomers {
     { label: 'Spent', paise: (c) => c.stats.spentPaise },
     { label: 'Joined', date: (c) => c.createdAt, nowrap: true },
     { label: 'Status', align: 'center', badge: (c) => accountStatusBadge(c) },
-    // Email and phone icons, green once verified.
     { label: 'Verified', align: 'center', key: 'verified', nowrap: true },
   ];
   protected readonly actions: TableAction<CustomerRow>[] = [

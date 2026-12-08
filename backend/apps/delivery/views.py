@@ -198,6 +198,9 @@ class OfferDeclineView(APIView):
 
 class RiderOrderStatusView(APIView):
     permission_classes = RIDER
+    throttle_classes = [
+        rate_limit("RIDER_STATUS_RATE_LIMIT", "Too many updates. Try again shortly.")
+    ]
 
     @extend_schema(
         tags=["Delivery"],

@@ -60,7 +60,6 @@ const modelOf = (a: RiderAccount | undefined) => ({
 });
 type Model = ReturnType<typeof modelOf>;
 
-/** Only what changed, shaped as the API expects (blank optional parts become null). */
 function changes(
   before: Model,
   after: Model,
@@ -96,10 +95,6 @@ function changes(
   return patch;
 }
 
-/**
- * Edit a delivery partner: personal details, address, emergency contact, vehicle and zone. The
- * rider's email, mobile, documents and bank details are theirs to change.
- */
 @Component({
   selector: 'bb-rider-account-edit',
   imports: [

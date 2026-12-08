@@ -28,7 +28,6 @@ import {
 } from '../../../../core/models/rewards.models';
 import { BbDialog } from '../../../../shared/dialog/bb-dialog';
 
-/** Referral management: every referral, its risk signals, and approving or rejecting held ones. */
 @Component({
   selector: 'bb-reward-referrals',
   imports: [

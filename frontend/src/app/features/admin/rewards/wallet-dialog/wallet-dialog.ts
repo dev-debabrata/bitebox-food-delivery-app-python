@@ -5,7 +5,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { IconComponent } from 'nexprime';
 import { AdminRewardsService } from '../../../../core/services/admin/admin-rewards.service';
 import { resourceError, resourceValue } from '../../../../shared/utils/api-error';
-import { DATE_TIME, DataTable, TableColumn } from '../../../../shared/components/data-table/data-table';
+import {
+  DATE_TIME,
+  DataTable,
+  TableColumn,
+} from '../../../../shared/components/data-table/data-table';
 import { StatTile } from '../../../../shared/components/stat-tile/stat-tile';
 import {
   AdminCoinTransaction,
@@ -16,7 +20,6 @@ import {
 } from '../../../../core/models/rewards.models';
 import { dateText } from '../../../../shared/utils/dates';
 
-/** One customer's wallet: balances, live batches, the ledger check and recent rows. */
 @Component({
   selector: 'bb-wallet-dialog',
   imports: [MatDialogModule, MatButtonModule, IconComponent, StatTile, DataTable],
@@ -42,7 +45,8 @@ export class WalletDialog {
       // Past their date: a red badge.
       date: (b) => (this.isPast(b.expiresAt) ? null : b.expiresAt),
       value: (b) => (b.expiresAt ? null : 'Never'),
-      badge: (b) => (this.isPast(b.expiresAt) ? { label: this.day(b.expiresAt), tone: 'bad' } : null),
+      badge: (b) =>
+        this.isPast(b.expiresAt) ? { label: this.day(b.expiresAt), tone: 'bad' } : null,
     },
   ];
   protected readonly recentColumns: TableColumn<AdminCoinTransaction>[] = [

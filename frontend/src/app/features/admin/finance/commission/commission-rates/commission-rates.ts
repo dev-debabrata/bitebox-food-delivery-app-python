@@ -20,10 +20,6 @@ import { CommissionRule } from '../../../../../core/models/admin-roles.models';
 
 const EVERYONE = '';
 
-/**
- * The commission BiteBox takes: one global rate and per-restaurant overrides, with their history.
- * A new rate applies to orders delivered from now on; delivered orders keep the rate they had.
- */
 @Component({
   selector: 'bb-commission-rates',
   imports: [DatePipe, FormRoot, NP_FORM_FIELDS, ButtonComponent, IconComponent],

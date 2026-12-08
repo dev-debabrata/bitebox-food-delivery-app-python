@@ -37,12 +37,7 @@ import {
   customerStatusLabel,
 } from '../../../../core/models/checkout.models';
 import { AdminOrder, TRACKED_STATUSES } from '../../../../core/models/order-management.models';
-import {
-  DistancePipe,
-  InrPipe,
-  formatDistance,
-  formatPaise,
-} from '../../../../shared/pipes/money.pipes';
+import { DistancePipe, InrPipe, formatDistance } from '../../../../shared/pipes/money.pipes';
 import { dateText } from '../../../../shared/utils/dates';
 import {
   PAYMENT_STATUS_LABEL,
@@ -62,11 +57,9 @@ const CANCELLABLE: OrderStatus[] = [
   'arrived_at_restaurant',
 ];
 
-/** [label, value] pairs as a card's figures, leaving out those the order does not have. */
 const facts = (pairs: [string, unknown][]) =>
   pairs.filter(([, value]) => !!value).map(([label, value]) => ({ label, value: String(value) }));
 
-/** The order's journey as the tracker shows it; a step counts as reached at its first status. */
 const STEPS: { label: string; icon: string; statuses: OrderStatus[] }[] = [
   { label: 'Placed', icon: 'receipt', statuses: ['pending'] },
   { label: 'Accepted', icon: 'circle-check', statuses: ['confirmed'] },
@@ -87,13 +80,11 @@ export interface JourneyStep {
   state: 'done' | 'current' | 'todo' | 'stopped';
 }
 
-/** Where the rider is going, over the live map (picked up and on the way: to the customer). */
 const LEG: Partial<Record<AdminOrder['status'], string>> = {
   assigned: 'Heading to the restaurant',
   arrived_at_restaurant: 'At the restaurant',
 };
 
-/** One order on its own page: parties, live map, items and bill, payment, history and the actions. */
 @Component({
   selector: 'bb-admin-order-detail',
   imports: [
@@ -120,7 +111,6 @@ export class AdminOrderDetail {
   private readonly api = inject(AdminOrdersService);
   private readonly dialog = inject(BbDialog);
   private readonly notify = inject(NotificationService);
-  /** Support can read orders; only operations (and the super admin) cancel or unassign. */
   protected readonly canManage = inject(AuthService).can('orders:manage');
 
   protected readonly order = signal<AdminOrder | null>(null);
@@ -139,8 +129,6 @@ export class AdminOrderDetail {
   );
   protected readonly minutes = etaMinutes;
 
-  /** The tracker: steps done, the current one, those to come; a cancelled or rejected order
-   * ends in a red stop after the last step it reached. */
   protected readonly journey = computed((): JourneyStep[] => {
     const o = this.order();
     if (!o) return [];
@@ -177,8 +165,6 @@ export class AdminOrderDetail {
   private readonly journeyList = viewChild<ElementRef<HTMLElement>>('journeyList');
 
   constructor() {
-    // On a narrow screen the tracker scrolls sideways: centre the step reached (the last one
-    // that isn't still to come).
     afterRenderEffect(() => {
       this.journey();
       const list = this.journeyList()?.nativeElement;
@@ -190,10 +176,6 @@ export class AdminOrderDetail {
       }
     });
 
-    // Live: the first request is the page load; then any event for this order (status change,
-    // rider assigned...) or the slow poll on a visible tab refetches it, so the tracker,
-    // badges, activity and actions follow along. Built here (it injects the realtime service),
-    // started once the route's id is set and restarted if it changes.
     const live = liveRefresh(() => this.fetch(this.id()), {
       pollMs: 30_000,
       when: (e) => e.id === this.id(),
@@ -208,7 +190,6 @@ export class AdminOrderDetail {
 
   private readonly dates = dateText();
 
-  /** The payment badge: how it was paid and where the payment stands. */
   protected readonly pay = computed(() => {
     const o = this.order();
     if (!o) return null;
@@ -224,7 +205,6 @@ export class AdminOrderDetail {
     };
   });
 
-  /** What an operations admin can do to the order now (none for support, or once it is over). */
   protected readonly actions = computed(() => {
     const o = this.order();
     if (!o || !this.canManage) return [];
@@ -251,20 +231,23 @@ export class AdminOrderDetail {
     return all.filter((a): a is Action => !!a);
   });
 
-  /** The Payment card's figures. */
-  protected readonly paymentFacts = computed(() => {
+  /** The payment as a receipt: who took it, the charge, each refund and what was kept. */
+  protected readonly receipt = computed(() => {
     const o = this.order();
-    const p = o?.payment;
-    return facts([
-      ['Method', o && (o.paymentMethod === 'online' ? 'Online' : 'Cash on delivery')],
-      ['Provider', p && PROVIDER_LABEL[p.provider] + (p.simulated ? ' (test)' : '')],
-      ['Amount', p && formatPaise(p.amountPaise)],
-      ['Paid', p && (this.dates.day(p.paidAt, 'd MMM, h:mm a') || '—')],
-      ['Refunded', p?.refundedPaise && formatPaise(p.refundedPaise)],
-    ]);
+    if (!o) return null;
+    const p = o.payment;
+    return {
+      online: o.paymentMethod === 'online',
+      via: p
+        ? `via ${PROVIDER_LABEL[p.provider]}${p.simulated ? ' (test)' : ''}`
+        : o.paymentStatus === 'paid'
+          ? 'Collected by the rider'
+          : 'To collect on delivery',
+      amountPaise: p?.amountPaise ?? o.pricing.totalPaise,
+      keptPaise: (p?.amountPaise ?? 0) - (p?.refundedPaise ?? 0),
+    };
   });
 
-  /** The Delivery card's figures. */
   protected readonly deliveryFacts = computed(() => {
     const o = this.order();
     return facts([
@@ -279,12 +262,10 @@ export class AdminOrderDetail {
     ]);
   });
 
-  /** Loads the order (Retry, and after a failed action). */
   protected load(): void {
     this.fetch(this.id()).subscribe();
   }
 
-  /** The order into `order`, or the error into `error` (it never fails, as live refresh needs). */
   private fetch(id: string): Observable<AdminOrder> {
     return this.api.get(id).pipe(
       tap((o) => {
@@ -356,7 +337,6 @@ export class AdminOrderDetail {
     );
   }
 
-  /** Runs an order action: busy while it runs, then the updated order, or the error and a reload. */
   private run(request: Observable<AdminOrder>, message: string): void {
     this.busy.set(true);
     request.subscribe({

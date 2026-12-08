@@ -6,8 +6,6 @@ import { environment } from '../../../environments/environment';
 import { ApiResponse, Paginated } from '../models/api.models';
 import {
   AddressInput,
-  AdminCoupon,
-  AdminCouponInput,
   OfferKind,
   PaymentChannel,
   CouponOffer,
@@ -16,7 +14,6 @@ import {
 } from '../models/checkout.models';
 import { CheckoutSession, PaymentMethod } from '../models/payment.models';
 import { toParams } from '../../shared/utils/http-params';
-import { CouponApi, One } from './coupon-api';
 
 @Injectable({ providedIn: 'root' })
 export class AddressService {
@@ -55,7 +52,6 @@ export class AddressService {
 export interface PlaceOrderRequest {
   addressId: string;
   paymentMethod: PaymentMethod;
-  /** Online orders: UPI, card, net banking or wallet (prices that channel's payment offer). */
   paymentChannel?: PaymentChannel;
   note?: string;
   expectedTotalPaise: number;
@@ -126,32 +122,5 @@ export class OrderService {
         params: toParams({ type: kind }),
       })
       .pipe(map((r) => r.data.offers));
-  }
-}
-
-@Injectable({ providedIn: 'root' })
-export class AdminCouponService extends CouponApi<AdminCouponInput> {
-  protected readonly url = `${environment.baseUrl}/admin/coupons`;
-  private readonly offers = `${environment.baseUrl}/admin/restaurant-offers`;
-
-  duplicate(id: string): Observable<AdminCoupon> {
-    return this.one(this.http.post<One>(`${this.url}/${id}/duplicate`, {}));
-  }
-
-  /** Restaurant offers waiting for review. */
-  pending(query: { page?: number; limit?: number }): Observable<Paginated<AdminCoupon>> {
-    return this.http
-      .get<ApiResponse<Paginated<AdminCoupon>>>(`${this.offers}/pending`, {
-        params: toParams(query),
-      })
-      .pipe(map((r) => r.data));
-  }
-
-  approve(id: string): Observable<AdminCoupon> {
-    return this.one(this.http.post<One>(`${this.offers}/${id}/approve`, {}));
-  }
-
-  reject(id: string, reason: string): Observable<AdminCoupon> {
-    return this.one(this.http.post<One>(`${this.offers}/${id}/reject`, { reason }));
   }
 }

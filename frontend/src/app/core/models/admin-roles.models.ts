@@ -3,17 +3,13 @@ import { OrderStatus, PaymentStatus } from './checkout.models';
 import { PaymentInfo, PaymentMethod } from './payment.models';
 import { AdminRole, Permission, StaffAdminRole, User } from './user.models';
 
-// ---------------------------------------------------------------------------
 // Admin management and audit log
-// ---------------------------------------------------------------------------
-
 export interface StaffAdminInput {
   name: string;
   email: string;
   phone?: string;
   password: string;
   role: StaffAdminRole;
-  /** The person's own permissions; null (or absent) = the role's preset. */
   permissions?: Permission[] | null;
 }
 export type StaffAdminUpdate = Partial<
@@ -22,7 +18,6 @@ export type StaffAdminUpdate = Partial<
 
 /** GET /admin/admins/permissions: what a super admin can grant, and ready-made sets. */
 export interface PermissionCatalogue {
-  /** `requires`: ticked along with it (granting it grants those too). */
   permissions: { key: Permission; label: string; group: string; requires?: Permission[] }[];
   presets: { key: string; label: string; permissions: Permission[] }[];
 }
@@ -35,21 +30,15 @@ export interface AuditEntry {
   description: string;
   resourceType?: string;
   resourceId?: string;
-  /** A readable name for the record ("Peter Cat", "Christmas (XMAS40)"), when known. */
   resourceLabel?: string;
-  /** The target account's kind, when the change was to an account. */
   accountType?: 'customer' | 'restaurant' | 'delivery' | 'admin' | '';
-  /** What changed: `{ field: { from, to } }`. */
   changes?: Record<string, { from: unknown; to: unknown }>;
   reason?: string;
   ip?: string | null;
   createdAt: string;
 }
 
-// ---------------------------------------------------------------------------
 // Operations
-// ---------------------------------------------------------------------------
-
 export interface OperationsDashboard {
   days: number;
   orders: {
@@ -115,10 +104,7 @@ export interface DeliveryPerformance {
   }[];
 }
 
-// ---------------------------------------------------------------------------
 // Finance
-// ---------------------------------------------------------------------------
-
 export interface FinanceDashboard {
   days: number;
   totals: {
@@ -190,6 +176,8 @@ export interface Payout {
   periodTo?: string;
   status: PayoutStatus;
   reference?: string;
+  /** A transfer receipt (image or PDF) was attached when it was marked paid. */
+  hasReceipt?: boolean;
   note?: string;
   paidAt?: string;
   createdAt: string;
@@ -262,21 +250,24 @@ export interface LedgerSummary {
   pagination: Pagination;
 }
 
-// ---------------------------------------------------------------------------
 // Support
-// ---------------------------------------------------------------------------
-
 export type TicketStatus = 'open' | 'in_progress' | 'waiting_for_response' | 'resolved' | 'closed';
 export type TicketPriority = 'low' | 'medium' | 'high' | 'urgent';
 export type TicketType = 'order_issue' | 'delivery' | 'payment' | 'refund' | 'account' | 'other';
 export type RequesterRole = 'customer' | 'restaurant' | 'delivery';
 
 export const TICKET_STATUS_LABEL: Record<TicketStatus, string> = {
-  open: 'Open',
+  open: 'New',
   in_progress: 'In progress',
   waiting_for_response: 'Waiting for response',
   resolved: 'Resolved',
   closed: 'Closed',
+};
+/** The same states as the person who raised the ticket sees them. */
+export const REQUESTER_TICKET_STATUS_LABEL: Record<TicketStatus, string> = {
+  ...TICKET_STATUS_LABEL,
+  open: 'Awaiting support',
+  waiting_for_response: 'Waiting for your reply',
 };
 export const TICKET_PRIORITY_LABEL: Record<TicketPriority, string> = {
   low: 'Low',
@@ -370,7 +361,6 @@ export interface TicketQuery {
   requesterRole?: RequesterRole;
   type?: TicketType;
   assignee?: 'me' | 'unassigned';
-  /** Tickets one person raised (user id). */
   requester?: string;
   search?: string;
   page?: number;
@@ -466,7 +456,6 @@ export interface DispatchSettings {
   defaultMaxPickupDistanceKm: number;
   minPickupDistanceKm: number;
   maxAllowedPickupDistanceKm: number;
-  /** Customers see restaurants, and can order, within this distance. */
   maxDeliveryDistanceKm: number;
   defaultMaxDeliveryDistanceKm: number;
   updatedAt: string | null;

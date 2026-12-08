@@ -11,16 +11,16 @@ import { ListToolbar } from '../../list-toolbar/list-toolbar';
 import { PageHeader } from '../../page-header/page-header';
 import { datesSection, filteredList, optionsSection } from '../../../list/filtered-list';
 import {
-  TICKET_STATUS_LABEL,
+  REQUESTER_TICKET_STATUS_LABEL,
   TICKET_STATUS_TONE,
   TICKET_TYPE_LABEL,
 } from '../../../../core/models/admin-roles.models';
 import { openNewTicket } from '../new-ticket-dialog/new-ticket-dialog';
 import { supportBase } from '../support-base';
 
-/** A requester's ticket states: "Open" includes the ones waiting for their reply. */
+/** A requester's ticket states: "Not resolved yet" includes the ones waiting for their reply. */
 const STATUS_FILTER_LABEL = {
-  open: 'Open',
+  open: 'Not resolved yet',
   waiting_for_response: 'Waiting for your reply',
   closed: 'Resolved or closed',
 };
@@ -47,7 +47,7 @@ export class MyTickets {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   protected readonly base = supportBase();
-  protected readonly statusLabel = TICKET_STATUS_LABEL;
+  protected readonly statusLabel = REQUESTER_TICKET_STATUS_LABEL;
   protected readonly statusTone = TICKET_STATUS_TONE;
   protected readonly typeLabel = TICKET_TYPE_LABEL;
 

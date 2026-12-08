@@ -1,0 +1,28 @@
+<div class="chat">
+  <ol class="messages" #scroller aria-label="Conversation" aria-live="polite">
+    @for (m of items(); track m.id) {
+      @if (m.day !== null) {
+        <li class="day" role="separator">
+          <span>{{ m.day || (m.at | date: 'd MMM y') }}</span>
+        </li>
+      }
+      <li class="bubble" [class.mine]="m.mine" [class.note]="m.note">
+        @if (!m.mine || m.tag) {
+          <div class="who">
+            @if (!m.mine) {
+              <strong>{{ m.author }}</strong>
+            }
+            @if (m.tag) {
+              <span class="tag">{{ m.tag }}</span>
+            }
+          </div>
+        }
+        <p class="body">{{ m.body }}</p>
+        <time [attr.datetime]="m.at">{{ m.at | date: 'h:mm a' }}</time>
+      </li>
+    } @empty {
+      <li class="empty">No messages yet.</li>
+    }
+  </ol>
+  <div class="composer"><ng-content /></div>
+</div>

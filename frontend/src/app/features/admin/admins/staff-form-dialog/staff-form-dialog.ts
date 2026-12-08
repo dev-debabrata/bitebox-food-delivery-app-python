@@ -28,7 +28,6 @@ import {
   User,
 } from '../../../../core/models/user.models';
 
-/** Create a staff admin (no data) or edit one (their user). Closes with the saved user. */
 @Component({
   selector: 'bb-staff-form-dialog',
   imports: [

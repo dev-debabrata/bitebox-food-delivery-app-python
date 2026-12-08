@@ -120,11 +120,6 @@ export class ReviewService {
   }
 
   // Restaurant
-  /**
-   * One row per order (filters pick the orders; a row shows the whole order). target, rating,
-   * reply, photos and dish take one value or several (the Filters panel); `facets: 1` adds its
-   * counts, over this restaurant's reviews only.
-   */
   restaurantOrders(
     query: ListQuery,
   ): Observable<
@@ -159,7 +154,6 @@ export class ReviewService {
   }
 
   // Rider
-  /** rating and comment take one value or several (the Filters panel); `facets: 1` adds its counts. */
   riderReviews(
     query: ListQuery,
   ): Observable<ReviewPage<RiderReview> & Pick<Faceted<RiderReview>, 'facets'>> {
@@ -167,10 +161,6 @@ export class ReviewService {
   }
 
   // Admin
-  /**
-   * One row per order; `reported` puts orders with open reports first. target, status, rating and
-   * restaurant take one value or several (the Filters panel); `facets: 1` adds its counts.
-   */
   adminOrders(
     query:
       | ListQuery
@@ -180,10 +170,8 @@ export class ReviewService {
           reported?: boolean;
           rating?: number;
           search?: string;
-          /** Orders of one customer (user id). */
           customer?: string;
           restaurantId?: string;
-          /** Orders with a review of this rider (user id). */
           rider?: string;
           page?: number;
           limit?: number;

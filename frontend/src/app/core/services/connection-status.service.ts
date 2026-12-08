@@ -3,11 +3,6 @@ import { isPlatformBrowser } from '@angular/common';
 
 const RESTORED_MS = 4000;
 
-/**
- * Online/offline status of the browser. `online` follows the `online`/`offline` events
- * (navigator.onLine); `restored` is briefly true after the connection comes back, for a
- * "Back online" message. Always online on the server.
- */
 @Injectable({ providedIn: 'root' })
 export class ConnectionStatus {
   private readonly _online = signal(true);

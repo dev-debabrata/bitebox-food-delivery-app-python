@@ -1,10 +1,6 @@
 export const environment = {
   production: true,
-  // Same-origin: vercel.json rewrites /api/* to the backend, so the refresh cookie
-  // stays first-party (SameSite=Strict works) and no CORS is involved.
   baseUrl: '/api/v1',
-  // The live socket goes straight to the API project (Vercel WebSockets, api/ws.py): a rewrite
-  // from this site isn't documented to carry the upgrade. It signs in with the access token.
   wsUrl: 'wss://bitebox-python-backend.vercel.app/ws/',
 
   map: {
@@ -14,7 +10,6 @@ export const environment = {
     maxZoom: 19,
   },
 
-  // Footer links; empty ones are hidden. No secrets in this file (it ships to the browser).
   links: {
     social: { facebook: '', instagram: '', youtube: '', linkedin: '', x: '' },
     apps: { googlePlay: '', appStore: '' },

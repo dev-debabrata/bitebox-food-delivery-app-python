@@ -36,7 +36,6 @@ export class OperationsDashboardPage {
     'Could not load the dashboard.',
   );
 
-  /** Live orders per status, as bars against the busiest status. */
   protected readonly live = computed(() => {
     const byStatus = this.report.data()?.orders.byStatus ?? {};
     const max = Math.max(1, ...LIVE_ORDER.map((s) => byStatus[s] ?? 0));

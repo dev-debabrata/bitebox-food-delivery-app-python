@@ -37,7 +37,13 @@ describe('SupportTickets', () => {
     expect(text()).toContain('Cold soup, fictional');
 
     // The view fixes who raised the ticket, so the panel doesn't offer it.
-    expect(cmp.filterSections().map((s) => s.key)).toEqual(['status', 'priority', 'type', 'assignee', 'created']);
+    expect(cmp.filterSections().map((s) => s.key)).toEqual([
+      'status',
+      'priority',
+      'type',
+      'assignee',
+      'created',
+    ]);
     const req = await applyFilters(cmp.tickets, {
       status: ['resolved', 'closed'],
       priority: ['high', 'urgent'],
@@ -61,6 +67,12 @@ describe('SupportTickets', () => {
     const first = list();
     expect(first.request.params.get('type')).toBe('refund');
     first.flush(page());
-    expect(cmp.filterSections().map((s) => s.key)).toEqual(['status', 'priority', 'requesterRole', 'assignee', 'created']);
+    expect(cmp.filterSections().map((s) => s.key)).toEqual([
+      'status',
+      'priority',
+      'requesterRole',
+      'assignee',
+      'created',
+    ]);
   });
 });

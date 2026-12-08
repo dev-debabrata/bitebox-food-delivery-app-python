@@ -52,7 +52,6 @@ export class AdminRestaurantAccountsService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.baseUrl}/admin/restaurant-accounts`;
 
-  /** Filters: search, status, accountStatus, kyc, city (several values each), joinedFrom/To, sort; `facets: 1` adds counts. */
   list = (query: ListQuery): Observable<Faceted<RestaurantAccountRow>> =>
     this.http
       .get<ApiResponse<Faceted<RestaurantAccountRow>>>(this.url, { params: toParams(query) })
@@ -60,12 +59,10 @@ export class AdminRestaurantAccountsService {
   get = (id: string): Observable<RestaurantAccount> =>
     this.http.get<ApiResponse<RestaurantAccount>>(`${this.url}/${id}`).pipe(map((r) => r.data));
   update = (id: string, input: RestaurantUpdate) => this.send('PATCH', id, '', input);
-  /** A reason is required to reject, ask for documents or suspend. */
   setStatus = (id: string, status: RestaurantStatus, reason?: string) =>
     this.send('PATCH', id, '/status', { status, reason: reason || undefined }).pipe(
       refreshesReviews(),
     );
-  /** Temporarily close (with a reason) or reopen the restaurant for new orders. */
   setAccepting = (id: string, isAcceptingOrders: boolean, reason?: string) =>
     this.send('PATCH', id, '/accepting-orders', { isAcceptingOrders, reason: reason || undefined });
 
@@ -78,10 +75,6 @@ export class AdminRestaurantAccountsService {
   }
 }
 
-/**
- * The partner's restaurant forms (details, legal) save through MyRestaurantService. Provided on
- * the admin edit page, this version loads and saves the restaurant in the URL through the admin API.
- */
 @Injectable()
 export class AdminRestaurantStore extends MyRestaurantService {
   private readonly accounts = inject(AdminRestaurantAccountsService);

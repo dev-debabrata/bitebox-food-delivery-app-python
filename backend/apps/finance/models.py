@@ -39,6 +39,9 @@ class Payout(BaseModel):
         max_length=10, choices=PayoutStatus.choices, default=PayoutStatus.PENDING
     )
     reference = models.CharField(max_length=120, blank=True, default="")  # bank transfer reference
+    # The transfer receipt (image or PDF), in private storage (apps/kyc/storage.py).
+    receipt_file = models.CharField(max_length=80, blank=True, default="")
+    receipt_content_type = models.CharField(max_length=40, blank=True, default="")
     note = models.CharField(max_length=500, blank=True, default="")
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"

@@ -87,7 +87,6 @@ export class CategoryFormDialog {
     const v = this.model();
     const input = {
       ...v,
-      // Shown on the home page "What are you craving?" tiles ('' removes it).
       imageUrl: this.imageUrl(),
       name: v.name.trim(),
       description: v.description.trim(),

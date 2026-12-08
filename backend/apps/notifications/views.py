@@ -336,7 +336,11 @@ class AdminDeliveriesView(APIView):
 
 
 class AdminDeliveryRetryView(APIView):
-    permission_classes = [permission_required(Permission.OPERATIONS_VIEW)]
+    # Resending is an action, not a view: the log's operations:view and also orders:manage (both).
+    permission_classes = [
+        permission_required(Permission.OPERATIONS_VIEW),
+        permission_required(Permission.ORDERS_MANAGE),
+    ]
 
     @extend_schema(
         tags=["Admin: notifications"],

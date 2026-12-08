@@ -4,17 +4,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SwUpdate } from '@angular/service-worker';
 import { filter, first } from 'rxjs';
 
-/** How often an open tab asks the server whether a new version was deployed. */
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
-/** Coming back to the tab checks again, but not more often than this. */
 const MIN_GAP_MS = 30 * 60 * 1000;
 
-/**
- * New-version detection through the Angular service worker. When a new build has been
- * downloaded, `available` turns true and the UI offers "Update now"; nothing reloads on its
- * own, so nobody loses a half-filled checkout. `broken` means the cached version can no
- * longer be served (a reload fixes it).
- */
 @Injectable({ providedIn: 'root' })
 export class AppUpdateService {
   private readonly updates = inject(SwUpdate);
@@ -37,7 +29,6 @@ export class AppUpdateService {
       .subscribe(() => this.available.set(true));
     this.updates.unrecoverable.pipe(takeUntilDestroyed()).subscribe(() => this.broken.set(true));
 
-    // Start polling once the app has settled, so it never delays the first render.
     inject(ApplicationRef)
       .isStable.pipe(first(Boolean))
       .subscribe(() => {

@@ -1,0 +1,58 @@
+<h2 bbDialogTitle>Mark {{ payout.amountPaise | inr }} to {{ payout.payeeName }} as paid?</h2>
+<div class="bb-dialog__content">
+  <p class="bb-muted lead">
+    Send the money first, then enter the bank or UPI transfer reference so the payment can be
+    traced.
+  </p>
+  <form [formRoot]="form" id="payout-paid-form" class="bb-form" novalidate>
+    <np-text-input
+      [formField]="form.reference"
+      label="Transfer reference"
+      placeholder="UTR or UPI transaction ID, e.g. 412345678901"
+      [error]="shownError(form.reference)"
+    />
+
+    <div class="bb-field">
+      <span class="label">Receipt (optional)</span>
+      @if (receipt(); as file) {
+        <div class="file">
+          <np-icon
+            [name]="file.type === 'application/pdf' ? 'file-text' : 'image'"
+            class="mat-icon"
+            matButtonIcon
+          />
+          <span class="name">{{ file.name }}</span>
+          <np-button
+            size="small"
+            variant="text"
+            severity="danger"
+            label="Remove"
+            (clicked)="removeReceipt()"
+          />
+        </div>
+      } @else {
+        <label class="pick">
+          <np-icon name="upload" class="mat-icon" matButtonIcon />
+          <span>Attach the transfer receipt</span>
+          <input type="file" [accept]="accept" (change)="pick($event)" />
+        </label>
+      }
+      <small class="bb-muted">PDF or image (bank or UPI receipt), up to 5 MB. Kept private.</small>
+      @if (fileError(); as message) {
+        <span class="error" role="alert">{{ message }}</span>
+      }
+    </div>
+
+    @if (error(); as message) {
+      <div class="bb-alert error" role="alert">
+        <np-icon name="circle-alert" class="mat-icon" matButtonIcon /><span>{{ message }}</span>
+      </div>
+    }
+  </form>
+</div>
+<div class="bb-dialog__actions">
+  <np-button variant="soft" severity="secondary" label="Cancel" (clicked)="ref.close()" />
+  <button type="submit" form="payout-paid-form" class="bb-btn" [disabled]="form().submitting()">
+    {{ form().submitting() ? 'Saving…' : 'Mark as paid' }}
+  </button>
+</div>

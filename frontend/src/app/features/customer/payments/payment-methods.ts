@@ -11,10 +11,6 @@ import { BbDialog } from '../../../shared/dialog/bb-dialog';
 import { errorMessage } from '../../../shared/utils/api-error';
 import { acceptedOptions, cardBrand } from '../../../shared/utils/payment-options';
 
-/**
- * The customer's payment methods: cards the gateway saved for them (removable) and the ways
- * BiteBox accepts. Cards are saved at checkout; BiteBox never sees the card number.
- */
 @Component({
   selector: 'bb-payment-methods',
   imports: [ButtonComponent, IconComponent, PageHeader],
@@ -42,9 +38,11 @@ export class PaymentMethods {
 
   protected readonly brand = cardBrand;
 
-  /** "HDFC Bank · credit card". */
+  /** "HDFC Bank · credit card", or "Saved card" when the gateway doesn't say. */
   protected meta(c: SavedCard): string {
-    return [c.issuer, c.cardType && `${c.cardType} card`].filter(Boolean).join(' · ');
+    return (
+      [c.issuer, c.cardType && `${c.cardType} card`].filter(Boolean).join(' · ') || 'Saved card'
+    );
   }
 
   protected expiry(c: SavedCard): string | null {

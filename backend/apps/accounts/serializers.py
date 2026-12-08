@@ -6,6 +6,8 @@ User.toJSON). Unknown fields are ignored, so a client can never set `role` or `s
 import re
 from typing import Any
 
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.rbac.roles import (
@@ -78,6 +80,11 @@ class NewPasswordField(serializers.CharField):
             raise serializers.ValidationError("Password must contain a letter")
         if not re.search(r"[0-9]", value):
             raise serializers.ValidationError("Password must contain a number")
+        # AUTH_PASSWORD_VALIDATORS too: above all, refuse well-known passwords ("Password1").
+        try:
+            validate_password(value)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.messages[0]) from None
         return value
 
 

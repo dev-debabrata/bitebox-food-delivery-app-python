@@ -20,7 +20,6 @@ import { DATE_YEAR_TIME } from '../../../../../shared/components/data-table/data
 
 export type OfferDecision = 'approve' | 'reject';
 
-/** A restaurant offer waiting for review, in full (with its terms); Approve or Reject from here. */
 @Component({
   selector: 'bb-offer-view-dialog',
   imports: [BbDialogTitle, ButtonComponent, IconComponent, InfoRows],
@@ -56,14 +55,12 @@ export class OfferViewDialog {
     },
   ];
 
-  /** The terms as points: one per line, or split at "1. … 2. …" when typed on one line. */
   protected readonly terms = (this.offer.terms ?? '')
     .split(/\n+|\s(?=\d+\.\s)/)
     .map((t) => t.replace(/^\s*\d+\.\s*/, '').trim())
     .filter(Boolean);
 }
 
-/** Opens an offer; emits the admin's decision if they chose one. */
 export const openOfferView = (dialog: BbDialog, offer: AdminCoupon) =>
   dialog.result<OfferViewDialog, AdminCoupon, OfferDecision>(OfferViewDialog, {
     data: offer,

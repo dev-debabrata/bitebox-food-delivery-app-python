@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import json
 import secrets
+import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -37,6 +38,10 @@ class PaymentProvider(Protocol):
 
     def create_order(self, amount_paise: int, receipt: str, notes: dict[str, str]) -> str:
         """Creates the gateway order; returns its id."""
+        ...
+
+    def capture_if_authorized(self, provider_payment_id: str) -> None:
+        """Captures a payment the gateway only authorised (needed to settle or refund it)."""
         ...
 
     def refund(self, provider_payment_id: str, amount_paise: int, receipt: str) -> dict[str, str]:
@@ -69,6 +74,9 @@ class MockProvider:
     def create_order(self, amount_paise: int, receipt: str, notes: dict[str, str]) -> str:
         return f"mock_order_{secrets.token_hex(8)}"
 
+    def capture_if_authorized(self, provider_payment_id: str) -> None:
+        return None  # simulated payments are captured from the start
+
     def refund(self, provider_payment_id: str, amount_paise: int, receipt: str) -> dict[str, str]:
         return {"provider_refund_id": f"mock_refund_{receipt}", "status": REFUND_DONE}
 
@@ -88,6 +96,10 @@ class MockProvider:
         return None
 
 
+class RazorpayError(Exception):
+    """A refused Razorpay call: "Razorpay 400: <Razorpay's own description>"."""
+
+
 class RazorpayClient:
     """The few Razorpay REST calls we need (basic auth with the key id and secret)."""
 
@@ -104,8 +116,18 @@ class RazorpayClient:
             method=method,
             headers={"Authorization": self._auth, "Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(request, timeout=self._timeout) as response:  # noqa: S310
-            return json.loads(response.read())
+        try:
+            with urllib.request.urlopen(request, timeout=self._timeout) as response:  # noqa: S310
+                return json.loads(response.read())
+        except urllib.error.HTTPError as error:
+            try:
+                reason = json.loads(error.read())["error"]["description"]
+            except Exception:
+                reason = error.reason
+            raise RazorpayError(f"Razorpay {error.code}: {reason}") from None
+
+    def capture(self, payment_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        return dict(self._call("POST", f"/payments/{payment_id}/capture", body))
 
     def create_order(self, body: dict[str, Any]) -> dict[str, Any]:
         return dict(self._call("POST", "/orders", body))
@@ -187,9 +209,20 @@ class RazorpayProvider:
             for p in self._client.order_payments(provider_order_id)
         ]
 
+    def capture_if_authorized(self, provider_payment_id: str) -> None:
+        """Razorpay only settles or refunds a captured payment: capture an "authorized" one."""
+        p = self._client.fetch_payment(provider_payment_id)
+        if p.get("status") == "authorized":
+            self._client.capture(
+                provider_payment_id, {"amount": p.get("amount"), "currency": p.get("currency")}
+            )
+
     def refund(self, provider_payment_id: str, amount_paise: int, receipt: str) -> dict[str, str]:
+        self.capture_if_authorized(provider_payment_id)
+        # "normal": the default (instant) is refused by accounts without instant refunds.
         refund = self._client.refund(
-            provider_payment_id, {"amount": amount_paise, "receipt": receipt[:40]}
+            provider_payment_id,
+            {"amount": amount_paise, "receipt": receipt[:40], "speed": "normal"},
         )
         return {"provider_refund_id": str(refund["id"]), "status": str(refund.get("status", ""))}
 

@@ -13,11 +13,6 @@ interface Shortcut {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/**
- * Shortcuts to what is waiting for an admin's decision: restaurant applications and delivery
- * partners' documents. Shown on the admin and operations dashboards, only while something is
- * waiting (counts from AdminReviewCounts, which the admin layout keeps fresh).
- */
 @Component({
   selector: 'bb-review-shortcuts',
   imports: [RouterLink, IconComponent],

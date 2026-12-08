@@ -19,16 +19,11 @@ import { toParams } from '../../shared/utils/http-params';
 const data = <T>() => map((r: ApiResponse<T>) => r.data);
 const ticket = <T>() => map((r: ApiResponse<{ ticket: T }>) => r.data.ticket);
 
-/** Customers, restaurants and riders: their own support tickets. */
 @Injectable({ providedIn: 'root' })
 export class SupportService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.baseUrl}/support/tickets`;
 
-  /**
-   * status (open, waiting_for_response, closed) and type take one value or several (the Filters
-   * panel), plus createdFrom/createdTo and search; `facets: 1` adds its counts (own tickets only).
-   */
   mine = (query: ListQuery): Observable<Faceted<MyTicket>> =>
     this.http
       .get<ApiResponse<Faceted<MyTicket>>>(this.url, { params: toParams(query) })
@@ -43,7 +38,6 @@ export class SupportService {
       .pipe(ticket());
 }
 
-/** Support staff: the ticket queue. */
 @Injectable({ providedIn: 'root' })
 export class SupportDeskService {
   private readonly http = inject(HttpClient);
@@ -58,10 +52,6 @@ export class SupportDeskService {
         `${this.url}/staff`,
       )
       .pipe(map((r) => r.data.items));
-  /**
-   * The queue: status, priority, type, requesterRole and assignee (each one value or several),
-   * requester, createdFrom/createdTo and search; `facets: 1` adds the Filters panel's counts.
-   */
   list = (
     query: TicketQuery | ListQuery,
   ): Observable<TicketPage & Pick<Faceted<TicketSummary>, 'facets'>> =>

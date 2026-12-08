@@ -1,7 +1,7 @@
 import { Pager } from '../pager/pager';
 import { NpIconPipe } from '../../pipes/np-icon-name';
 import { ButtonToggleComponent, IconComponent } from 'nexprime';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,7 +12,11 @@ import { PageHeader } from '../page-header/page-header';
 import { ChannelSettings } from '../channel-settings/channel-settings';
 import { PushSettings } from '../push-settings/push-settings';
 import { pagedList } from '../../list/paged-list';
-import { AppNotification, notificationIcon } from '../../../core/models/payment.models';
+import {
+  AppNotification,
+  notificationIcon,
+  notificationKind,
+} from '../../../core/models/payment.models';
 
 @Component({
   selector: 'bb-notifications-page',
@@ -35,6 +39,7 @@ import { AppNotification, notificationIcon } from '../../../core/models/payment.
 export class NotificationsPage {
   protected readonly inbox = inject(InboxService);
   protected readonly icon = notificationIcon;
+  protected readonly kind = notificationKind;
 
   protected readonly tab = signal<'all' | 'unread'>('all');
   protected readonly tabOptions = [
@@ -53,6 +58,24 @@ export class NotificationsPage {
       errorText: 'Could not load your notifications.',
     },
   );
+  /** The page's notifications by day, newest first: "Today", "Yesterday", then the date. */
+  protected readonly days = computed(() => {
+    const today = new Date().toDateString();
+    const yesterday = new Date(Date.now() - 86_400_000).toDateString();
+    const days: { key: string; label: string | null; items: AppNotification[] }[] = [];
+    for (const n of this.list.data()?.items ?? []) {
+      const key = new Date(n.createdAt).toDateString();
+      if (days.at(-1)?.key !== key)
+        days.push({
+          key,
+          label: key === today ? 'Today' : key === yesterday ? 'Yesterday' : null,
+          items: [],
+        });
+      days.at(-1)!.items.push(n);
+    }
+    return days;
+  });
+
   private readonly readHere = signal(new Set<string>());
   private readonly allReadHere = signal(false);
 

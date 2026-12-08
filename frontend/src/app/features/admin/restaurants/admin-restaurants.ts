@@ -16,6 +16,7 @@ import {
   restaurantStatusChanger,
 } from '../restaurant-accounts/restaurant-status';
 import { finalize } from 'rxjs';
+import { AdminReviewCounts } from '../../../core/services/admin/admin-review-counts.service';
 import { AdminCatalogService } from '../../../core/services/admin/admin-catalog.service';
 import { ListEmpty } from '../../../shared/components/list-empty/list-empty';
 import { ListToolbar } from '../../../shared/components/list-toolbar/list-toolbar';
@@ -56,10 +57,9 @@ export class AdminRestaurants implements OnInit {
 
   protected readonly tabs = TABS;
   protected readonly activeTab = signal(0);
-  protected readonly counts = signal<Record<RestaurantStatus, number> | null>(null);
+  protected readonly counts = inject(AdminReviewCounts).restaurants;
 
   protected readonly filterSections: FilterSection[] = [
-    // Cities and cuisines come from the restaurants themselves (the API's counts).
     { kind: 'options', key: 'city', label: 'City' },
     { kind: 'options', key: 'cuisine', label: 'Cuisine' },
     {
@@ -77,7 +77,6 @@ export class AdminRestaurants implements OnInit {
     JOINED_SECTION,
   ];
 
-  /** The tab's status is fixed; the panel filters within it. Loads once the route's tab is known. */
   protected readonly restaurants = filteredList((query) => this.service.restaurants(query), {
     errorText: 'Could not load restaurants.',
     limit: 10,
@@ -98,9 +97,7 @@ export class AdminRestaurants implements OnInit {
     { label: 'Owner', value: (r) => r.owner.name, sub: (r) => r.owner.email },
     { label: 'Submitted', date: (r) => r.createdAt, dateFormat: 'mediumDate', nowrap: true },
   ];
-  /** The restaurant being suspended or reinstated (its button waits). */
   private readonly busyId = signal<string | null>(null);
-  /** Approved restaurants can be suspended and suspended ones reinstated, as on the details page. */
   protected readonly actions = computed((): TableAction<AdminRestaurant>[] => {
     const status = TABS[this.activeTab()].status;
     const action =
@@ -124,11 +121,9 @@ export class AdminRestaurants implements OnInit {
   ngOnInit(): void {
     const index = TABS.findIndex((t) => t.status === this.status());
     this.activeTab.set(index >= 0 ? index : 0);
-    this.loadCounts();
     this.list.load(1);
   }
 
-  /** The status tiles, with each status's count. */
   protected readonly tabItems = computed(() =>
     TABS.map((t) => ({
       id: t.status,
@@ -143,7 +138,6 @@ export class AdminRestaurants implements OnInit {
     if (index >= 0 && index !== this.activeTab()) this.selectTab(index);
   }
 
-  /** The list reloads on its own (the tab's status is part of its query). */
   protected selectTab(index: number): void {
     this.activeTab.set(index);
     void this.router.navigate([], {
@@ -156,15 +150,6 @@ export class AdminRestaurants implements OnInit {
     this.busyId.set(r.id);
     this.changeStatus(r, action)
       .pipe(finalize(() => this.busyId.set(null)))
-      .subscribe(() => {
-        this.list.reload();
-        this.loadCounts();
-      });
-  }
-
-  protected loadCounts(): void {
-    this.service
-      .restaurantCounts()
-      .subscribe({ next: (c) => this.counts.set(c), error: () => this.counts.set(null) });
+      .subscribe(() => this.list.reload());
   }
 }

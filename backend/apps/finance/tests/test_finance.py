@@ -3,8 +3,10 @@ Phase 15 (commission, settlements and reports): the admin finance endpoints (Nod
 commission rules, refund deductions, the ledger, invoices and statements, and partner history.
 """
 
+import io
 from collections.abc import Callable
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from django.db import DatabaseError, transaction
@@ -241,6 +243,36 @@ def test_partners_see_their_settlements_payouts_and_statements(w: World) -> None
     assert w.c.get("/api/v1/my/restaurant/settlements").status_code == 403
 
 
+def test_a_payout_keeps_its_transfer_receipt_privately(w: World) -> None:
+    deliver(w)
+    f = finance()
+    restaurant = Restaurant.objects.get(slug="spice-route-kitchen")
+    payout = f.post(
+        "/api/v1/admin/finance/payouts",
+        {"type": "restaurant", "payeeId": str(restaurant.pk)},
+        format="json",
+    ).json()["data"]["payout"]
+    receipt = io.BytesIO(b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
+    paid = f.post(
+        f"/api/v1/admin/finance/payouts/{payout['id']}/paid",
+        {"reference": "UTR123456", "receipt": receipt},
+        format="multipart",
+    )
+    assert paid.status_code == 200, paid.json()
+    assert paid.json()["data"]["payout"]["hasReceipt"] is True
+
+    # Finance and the restaurant it paid can open it; nobody else.
+    for client, url in (
+        (f, f"/api/v1/admin/finance/payouts/{payout['id']}/receipt"),
+        (w.o, f"/api/v1/my/restaurant/payouts/{payout['id']}/receipt"),
+    ):
+        res = client.get(url)
+        assert res.status_code == 200
+        assert res.content.startswith(b"%PDF")
+        assert res["Cache-Control"] == "private, no-store"
+    assert w.r.get(f"/api/v1/delivery/payouts/{payout['id']}/receipt").status_code == 404
+
+
 # --- reports (Node parity) ------------------------------------------------------------------------
 
 
@@ -269,8 +301,9 @@ def test_finance_dashboard_transactions_refund_queue_commission_and_csv(w: World
     csv = f.get("/api/v1/admin/finance/settlements.csv")
     assert csv["Content-Type"].startswith("text/csv")
     lines = csv.content.decode().strip().splitlines()
-    assert lines[0].startswith("Order,Delivered at")
-    assert lines[1].startswith(order.order_number)
+    assert lines[0].startswith("Order,Delivered at (IST)")
+    delivered = order.settlement.settled_at.astimezone(ZoneInfo("Asia/Kolkata"))
+    assert lines[1].startswith(f"{order.order_number},{delivered:%d/%m/%y %H:%M},")
     assert (
         client_for(create_and_login("support_admin")["token"])
         .get("/api/v1/admin/finance/dashboard")

@@ -17,7 +17,6 @@ const DELIVERY_MIN_GAP_MS = 4_000;
 const DELIVERY_MAX_GAP_MS = 15_000;
 const DELIVERY_MIN_MOVE_M = 15;
 const IDLE_GAP_MS = 60_000;
-/** A still phone reports no new fixes; while delivering, the last one is re-sent up to this age. */
 const HEARTBEAT_MAX_FIX_AGE_MS = 5 * 60_000;
 
 @Injectable({ providedIn: 'root' })
@@ -27,7 +26,6 @@ export class RiderGps {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   readonly fix = signal<GpsFix | null>(null);
-  /** The latest fix when it is precise enough to draw and route from (null otherwise). */
   readonly position = computed<Point | null>(() => {
     const fix = this.fix();
     return fix && fix.accuracy <= MAX_USABLE_ACCURACY_M
@@ -100,7 +98,6 @@ export class RiderGps {
     void this.share(fix);
   }
 
-  /** Re-send the last good fix when a delivering rider's phone has gone quiet (`share` paces it). */
   private beat(): void {
     const fix = this.fix();
     const now = Date.now();
@@ -127,8 +124,6 @@ export class RiderGps {
         accuracy: Math.round(fix.accuracy),
       };
       let ack: LocationAck = await this.realtime.sendRiderLocation(point);
-      // No live connection (a host without WebSockets, or a weak network): send it over HTTP,
-      // which also updates the customer's tracking; only both failing is "Reconnecting".
       if (ack.error === 'NOT_CONNECTED') {
         ack = await firstValueFrom(this.rider.reportLocation(point.latitude, point.longitude)).then(
           () => ({ ok: true }),

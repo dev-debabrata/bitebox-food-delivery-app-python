@@ -13,11 +13,6 @@ import { numberRange, requiredText } from '../../../../shared/validators/form-ru
 import { NP_FORM_FIELDS } from '../../../../shared/forms/np-form-fields';
 import { AdminCoinTransaction, SOURCE_LABEL } from '../../../../core/models/rewards.models';
 
-/**
- * Claw back an earned reward, fully or partly (refund, fraud). Coins already spent become a
- * shortfall on the server; a balance never goes negative. One key per dialog, so a double
- * submit cannot reverse twice.
- */
 @Component({
   selector: 'bb-reverse-dialog',
   imports: [DatePipe, FormRoot, NP_FORM_FIELDS, MatDialogModule, MatButtonModule, IconComponent],
@@ -48,7 +43,15 @@ export class ReverseDialog {
     const v = this.model();
     this.error.set(null);
     try {
-      this.ref.close(await firstValueFrom(this.api.reverse(this.txn.id, { coins: Number(v.coins), reason: v.reason.trim() }, this.key)));
+      this.ref.close(
+        await firstValueFrom(
+          this.api.reverse(
+            this.txn.id,
+            { coins: Number(v.coins), reason: v.reason.trim() },
+            this.key,
+          ),
+        ),
+      );
       return undefined;
     } catch (err) {
       this.error.set(errorMessage(err));

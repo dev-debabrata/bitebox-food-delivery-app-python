@@ -1,3 +1,12 @@
+// The list still scrolls (wheel, touch, keyboard), without a visible scrollbar.
+mat-dialog-content {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 // The search box is first in the scrolling content, which clips anything outside it: room for
 // its 4px focus ring (--ui-ring) at the top.
 bb-place-search {

@@ -28,10 +28,16 @@ import { rupeesToPaise } from '../../../../shared/pipes/money.pipes';
 
 const DAY = 86_400_000;
 
-/** Create or edit a festival / promotional campaign. Running campaigns: wording, end date and limits only. */
 @Component({
   selector: 'bb-campaign-form-dialog',
-  imports: [FormRoot, NP_FORM_FIELDS, ToggleComponent, MatDialogModule, MatButtonModule, IconComponent],
+  imports: [
+    FormRoot,
+    NP_FORM_FIELDS,
+    ToggleComponent,
+    MatDialogModule,
+    MatButtonModule,
+    IconComponent,
+  ],
   templateUrl: './campaign-form-dialog.html',
   styleUrl: './campaign-form-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,7 +48,6 @@ export class CampaignFormDialog {
   private readonly api = inject(AdminRewardsService);
   protected readonly shownError = shownError;
   protected readonly error = signal<string | null>(null);
-  /** A running campaign keeps its promise: its reward and rules cannot change. */
   protected readonly running = this.data?.status === 'ACTIVE';
 
   protected readonly typeOptions: SelectOption[] = [
@@ -53,10 +58,12 @@ export class CampaignFormDialog {
     { value: 'CLAIM', label: 'Customers tap “Claim”' },
     { value: 'ORDER', label: 'Automatic on a qualifying delivered order' },
   ];
-  protected readonly groupOptions: SelectOption[] = Object.entries(CUSTOMER_GROUP_LABEL).map(([value, label]) => ({
-    value,
-    label,
-  }));
+  protected readonly groupOptions: SelectOption[] = Object.entries(CUSTOMER_GROUP_LABEL).map(
+    ([value, label]) => ({
+      value,
+      label,
+    }),
+  );
 
   private readonly now = new Date();
   protected readonly model = signal({
@@ -67,7 +74,9 @@ export class CampaignFormDialog {
     rewardCoins: (this.data?.rewardCoins ?? 50) as number | null,
     startAt: new Date(this.data?.startAt ?? this.now) as Date | null,
     endAt: new Date(this.data?.endAt ?? this.now.getTime() + 7 * DAY) as Date | null,
-    coinsExpireAt: (this.data?.coinsExpireAt ? new Date(this.data.coinsExpireAt) : null) as Date | null,
+    coinsExpireAt: (this.data?.coinsExpireAt
+      ? new Date(this.data.coinsExpireAt)
+      : null) as Date | null,
     customerGroup: (this.data?.conditions.customerGroup ?? 'ALL') as string,
     inactiveDays: (this.data?.conditions.inactiveDays ?? 30) as number | null,
     minOrder: (this.data ? this.data.conditions.minOrderPaise / 100 : 0) as number | null,
@@ -88,11 +97,15 @@ export class CampaignFormDialog {
       numberRange(p.maxClaimsPerCustomer, 'Claims per customer', 1, 1000);
       numberRange(p.maxTotalClaims, 'Total claims', 1, 10_000_000, { optional: true });
       numberRange(p.maxTotalCoins, 'Coin budget', 1, 1_000_000_000, { optional: true });
-      validate(p.startAt, ({ value }) => (value() ? undefined : { kind: 'required', message: 'Choose a start' }));
+      validate(p.startAt, ({ value }) =>
+        value() ? undefined : { kind: 'required', message: 'Choose a start' },
+      );
       validate(p.endAt, ({ value, valueOf }) => {
         const start = valueOf(p.startAt);
         if (!value()) return { kind: 'required', message: 'Choose an end' };
-        return start && value()! <= start ? { kind: 'order', message: 'The end must be after the start' } : undefined;
+        return start && value()! <= start
+          ? { kind: 'order', message: 'The end must be after the start' }
+          : undefined;
       });
       validate(p.coinsExpireAt, ({ value, valueOf }) => {
         const end = valueOf(p.endAt);

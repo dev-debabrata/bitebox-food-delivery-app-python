@@ -19,10 +19,6 @@ const ACTION_LABEL: Record<string, string> = {
   dismiss_reports: 'Reports dismissed',
 };
 
-/**
- * One review's history for moderators: the words as written, earlier versions, every report and
- * the moderation log. Read-only; the order dialog holds the actions.
- */
 @Component({
   selector: 'bb-admin-review-dialog',
   imports: [DatePipe, MatDialogModule, MatButtonModule, IconComponent, Stars, ReviewReply],

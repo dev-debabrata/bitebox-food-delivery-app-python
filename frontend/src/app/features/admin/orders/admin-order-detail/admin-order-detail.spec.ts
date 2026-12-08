@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NEVER, Subject, of } from 'rxjs';
@@ -51,7 +52,10 @@ async function render(canManage: boolean) {
       provideRouter([]),
       { provide: AdminOrdersService, useValue: { get: () => of(order) } },
       { provide: AuthService, useValue: { can: () => canManage } },
-      { provide: RealtimeService, useValue: { orderUpdates$: NEVER, track: () => NEVER } },
+      {
+        provide: RealtimeService,
+        useValue: { connected: signal(false), orderUpdates$: NEVER, track: () => NEVER },
+      },
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(AdminOrderDetail);
@@ -86,7 +90,10 @@ describe('AdminOrderDetail', () => {
         provideRouter([]),
         { provide: AdminOrdersService, useValue: { get } },
         { provide: AuthService, useValue: { can: () => true } },
-        { provide: RealtimeService, useValue: { orderUpdates$: events, track: () => NEVER } },
+        {
+          provide: RealtimeService,
+          useValue: { connected: signal(false), orderUpdates$: events, track: () => NEVER },
+        },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(AdminOrderDetail);

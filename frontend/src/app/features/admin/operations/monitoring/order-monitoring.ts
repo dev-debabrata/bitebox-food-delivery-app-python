@@ -25,7 +25,6 @@ const failed = <T>(err: unknown, text: string): Loaded<T> => ({
   error: errorMessage(err, text),
 });
 
-/** Live board of every order in progress (late ones first) and restaurant availability. */
 @Component({
   selector: 'bb-order-monitoring',
   imports: [
@@ -50,7 +49,6 @@ export class OrderMonitoring {
   private readonly router = inject(Router);
   protected readonly statusLabel = ORDER_STATUS_LABEL;
 
-  /** Re-read on every order event, with a 20 s fallback poll while the tab is visible. */
   private readonly board = toSignal(
     liveRefresh(
       () =>
@@ -58,7 +56,7 @@ export class OrderMonitoring {
           map(loaded),
           catchError((err: unknown) => of(failed<Monitoring>(err, 'Could not load live orders.'))),
         ),
-      { pollMs: 20_000, debounceMs: 500 },
+      { pollMs: 20_000, debounceMs: 500, pollWhenLive: true },
     ),
   );
   protected readonly restaurants = toSignal(
@@ -70,7 +68,7 @@ export class OrderMonitoring {
             of(failed<RestaurantAvailability[]>(err, 'Could not load restaurants.')),
           ),
         ),
-      { pollMs: 60_000, debounceMs: 2000 },
+      { pollMs: 60_000, debounceMs: 2000, pollWhenLive: true },
     ),
   );
 
@@ -136,7 +134,6 @@ export class OrderMonitoring {
   ];
   protected readonly updatedAt = computed(() => this.board()?.data?.at ?? null);
 
-  /** Rows open the order for admins who can see orders. */
   protected open(orderId: string): void {
     if (this.auth.can('orders:view')) void this.router.navigate(['/admin/orders', orderId]);
   }

@@ -19,7 +19,7 @@ from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
-from django.db.models import F
+from django.db.models import F, QuerySet
 from django.utils import timezone
 
 from apps.notifications import emails
@@ -156,9 +156,13 @@ def _check(field: str, target: str, purpose: str, code: str) -> None:
     )
     if challenge is None:
         raise ApiError.bad_request("This code has expired. Ask for a new one")
-    if challenge.attempts >= settings.OTP_MAX_ATTEMPTS:
+    # Reserve this try before comparing, in one conditional update: tries sent in parallel each
+    # use one up, so no more than OTP_MAX_ATTEMPTS codes are ever compared.
+    reserved = OtpChallenge.objects.filter(
+        pk=challenge.pk, attempts__lt=settings.OTP_MAX_ATTEMPTS
+    ).update(attempts=F("attempts") + 1)
+    if not reserved:
         raise ApiError(429, "Too many wrong codes. Ask for a new one", code="OTP_LOCKED")
-    OtpChallenge.objects.filter(pk=challenge.pk).update(attempts=F("attempts") + 1)
     if not hmac.compare_digest(challenge.code_hash, _hash(target, code)):
         left = settings.OTP_MAX_ATTEMPTS - challenge.attempts - 1
         raise ApiError.bad_request(
@@ -183,8 +187,22 @@ def phone_forms(phone: str) -> set[str]:
     return forms
 
 
+def phone_owners(phone: str) -> QuerySet[User]:
+    """Every account holding this number, in whichever form it was stored."""
+    return User.objects.filter(phone__in=phone_forms(phone))
+
+
 def login_user(phone: str) -> User | None:
-    return User.objects.filter(phone__in=phone_forms(phone), status=UserStatus.ACTIVE).first()
+    """
+    The one active account with this number. Never a guess: if old data holds the number on two
+    accounts (stored in different forms), phone sign-in is refused for it, so nobody can land in
+    someone else's account; they can still sign in with their email.
+    """
+    owners = list(phone_owners(phone).filter(status=UserStatus.ACTIVE)[:2])
+    if len(owners) > 1:
+        logger.warning("Phone sign-in refused: the number is on more than one account")
+        return None
+    return owners[0] if owners else None
 
 
 def request_login_code(phone: str, ip: str | None) -> dict[str, Any]:

@@ -12,6 +12,7 @@ import uuid
 from typing import Any
 
 from django.db import IntegrityError
+from django.utils import timezone
 
 from apps.accounts.models import User
 from common.api import ApiError
@@ -115,14 +116,23 @@ def save_test_card(user: User) -> None:
     )
 
 
+def _known(value: str) -> str | None:
+    """Razorpay sends "Unknown" for the network, type or bank of some (test) cards."""
+    return None if value.strip().lower() in {"", "unknown", "n/a"} else value
+
+
 def card_json(c: SavedCard) -> dict[str, Any]:
+    month, year = c.expiry_month, c.expiry_year
+    # A tokenised card's expiry may be a placeholder (01/2099: the network keeps the real one).
+    if not (month and year and 1 <= month <= 12 and year <= timezone.now().year + 20):
+        month = year = None
     return {
         "id": str(c.pk),
-        "network": c.network or None,
+        "network": _known(c.network),
         "last4": c.last4,
-        "issuer": c.issuer or None,
-        "card_type": c.card_type or None,
-        "expiry_month": c.expiry_month,
-        "expiry_year": c.expiry_year,
+        "issuer": _known(c.issuer),
+        "card_type": _known(c.card_type),
+        "expiry_month": month,
+        "expiry_year": year,
         "created_at": c.created_at,
     }
